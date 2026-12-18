@@ -51,9 +51,9 @@ test('selected excerpts accompany a bounded cloud snapshot without changing the 
 test('PocketPal receives a text review prompt without cloud commands or trading schema',()=>{
   for(const l of ['en','zh-HK','ja','es','de']) {
     const prompt=r.analysis(snapshot(l),l,[hko],true);
-    assert.match(prompt,/Review the selected outcome/);
+    assert.match(prompt,l==='zh-HK'?/只用繁體中文/:/Review the selected outcome/);
     assert.doesNotMatch(prompt,/BUY_LIMIT|https:|WATCH/);
-    assert.match(prompt,/Forecasts are not observed results/);
+    assert.match(prompt,l==='zh-HK'?/預報並非實測/:/Forecasts are not observed results/);
   }
 });
 test('HKO ranges require the chosen exact event date and the official source',()=>{
@@ -62,4 +62,38 @@ test('HKO ranges require the chosen exact event date and the official source',()
   assert.equal(r.forecast([{...hko,url:'https://example.com/'}],slug),null);
   assert.equal(r.forecast([hko],slug.replace('hong-kong','london')),null);
   assert.equal(r.forecast([],slug),null);
+});
+
+test('only matching Hong Kong forecasts are preselected, including when a search contains unrelated cities',()=>{
+  const unrelated={title:'Ely, Nevada',source:'Wikipedia',snippet:'Hong Kong Observatory',url:'https://en.wikipedia.org/wiki/Ely,_Nevada'};
+  const rows=r.sources([unrelated,hko,{...hko,url:'https://example.org/hko'}, {...hko,source:'Wikipedia'}]);
+  assert.deepEqual(rows.map(row=>r.selectByDefault(row,slug)),[false,true,false,false]);
+  for(const other of [slug.replace('19','21'),slug.replace('hong-kong','london'),'unrelated-event']) {
+    assert.equal(rows.some(row=>r.selectByDefault(row,other)),false);
+  }
+  assert.equal(r.selectByDefault({...hko,url:hko.url.replace('/tc/','/en/')},slug.replace('highest','lowest')),true);
+  const selected=rows.filter(row=>r.selectByDefault(row,slug));
+  for(const local of [true,false]) {
+    const preview=r.analysis(snapshot('zh-HK'),'zh-HK',selected,local);
+    const data=JSON.parse(local?preview.split('\n')[0]:preview.split('\n').pop());
+    assert.deepEqual((data.sources||data.unverifiedSources).map(x=>[x.ref,x.title]),[[1,hko.title]]);
+  }
+});
+
+test('forecast prompt uses only the matching day and preserves the reference number',()=>{
+  for(const local of [true,false]){
+    const other={...hko,source:'News',title:'Other',url:'https://example.org/news'};
+    const input=r.analysis(snapshot('zh-HK'),'zh-HK',[other,hko],local,slug);
+    const data=JSON.parse(local?input.split('\n')[0]:input.split('\n').pop());
+    const rows=data.sources||data.unverifiedSources;
+    assert.equal(rows[0].title,'Other');
+    assert.deepEqual(rows[1],{ref:2,source:hko.source,date:hko.date,forecastHKT:'2026-12-19',lowC:13,highC:19});
+    assert.ok(!JSON.stringify(rows[1]).includes('12-20'));
+  }
+  const only=JSON.parse(r.analysis(snapshot('zh-HK'),'zh-HK',[hko],true,slug).split('\n')[0]);
+  assert.equal(only.sources[0].highC,19);
+  assert.equal(only.priceCents,undefined);
+  const other=JSON.parse(r.analysis(snapshot('zh-HK'),'zh-HK',[hko],true,'another-event').split('\n')[0]);
+  assert.equal(other.sources[0].excerpt,hko.snippet);
+  assert.equal(other.priceCents,40);
 });

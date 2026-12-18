@@ -4,7 +4,7 @@
 
 An independent Android viewer for public **Polymarket** events. Find a market, inspect both sides of the book and get an optional AI review inside OddsBeam AI.
 
-[Download OddsBeam AI for Android](https://github.com/ondondon/tideboard/releases/download/v0.5.0/OddsBeam-AI-0.5.0.apk) · [Release notes and checksums](https://github.com/ondondon/tideboard/releases) · [繁體中文](#繁體中文)
+[Download OddsBeam AI for Android](https://github.com/ondondon/tideboard/releases/download/v0.5.1/OddsBeam-AI-0.5.1.apk) · [Release notes and checksums](https://github.com/ondondon/tideboard/releases) · [繁體中文](#繁體中文)
 
 Previously **Tideboard**. Install the new APK over your existing copy. The Android application ID, signing certificate, local storage and GitHub repository address are unchanged. Keep the existing app installed to preserve its local data.
 
@@ -63,9 +63,9 @@ Select **API key → provider → Enter API key**. The endpoint and an editable 
 
 ### Optional search
 
-Edit the suggested keywords and tap **Search**. This sends those words to [GDELT](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/), Wikipedia and potentially [Hacker News via Algolia](https://hn.algolia.com/api). Hong Kong weather topics also fetch the [Hong Kong Observatory nine-day forecast](https://www.hko.gov.hk/en/wxinfo/currwx/fnd.htm) via DATA.GOV.HK without the search words. Never put private information in this box. The search returns up to five results. It can miss relevant sources or be rate limited.
+Edit the suggested keywords and tap **Search**. This sends those words to [GDELT](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/), Wikipedia and potentially [Hacker News via Algolia](https://hn.algolia.com/api). Hong Kong weather topics also fetch the [Hong Kong Observatory nine-day forecast](https://www.hko.gov.hk/en/wxinfo/currwx/fnd.htm) via DATA.GOV.HK without the search words. Never put private information in this box. The search returns up to five results. Only an official Hong Kong Observatory forecast covering the exact date of a Hong Kong temperature event is initially selected. When available, only the matching day goes into the prompt. Refreshing prices preserves your selected sources. Search again to refresh the excerpts. It can miss relevant sources or be rate limited.
 
-GDELT headlines carry discovery times. Hacker News titles carry submission times. Wikipedia excerpts link to the original article for attribution and licensing under [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/). The app shortens excerpts and removes markup. It never reads full articles automatically. Read sources in the app, uncheck irrelevant entries and **Preview model input** before analyzing. Search does not itself send anything to an inference provider. Neither model output nor the query can set a destination URL.
+GDELT headlines carry discovery times. Hacker News titles carry submission times. Wikipedia excerpts link to the original article for attribution and licensing under [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/). The app shortens excerpts and removes markup. It never reads full articles automatically. Read sources in the app, select relevant entries and **Preview model input** before analyzing. Search does not itself send anything to an inference provider. Neither model output nor the query can set a destination URL.
 
 Prefer a personal backend with restricted credentials for high-value accounts. [OpenAI recommends keeping API keys off mobile clients](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety). Device encryption reduces exposure at rest. It cannot protect an unlocked compromised device. Never use a shared production key, wallet secret or account password. Use usage limits and revoke unused credentials.
 
@@ -83,7 +83,7 @@ Android 8.0+ with a current Android System WebView. Download the APK and SHA256S
 
 ```sh
 sha256sum --ignore-missing -c SHA256SUMS
-apksigner verify --verbose --print-certs OddsBeam-AI-0.5.0.apk
+apksigner verify --verbose --print-certs OddsBeam-AI-0.5.1.apk
 ```
 
 Release signing certificate SHA-256
@@ -92,7 +92,7 @@ Release signing certificate SHA-256
 854ff4238bfef392c3c784813b2db1695b096ba656de71f96ac7bb703a2006d9
 ```
 
-The PocketPal protocol, error cases, provider responses and OAuth callbacks were tested with simulations. The reader was checked against public Polymarket, Wikipedia and Hong Kong Observatory data. Live model inference on Android and paid provider calls remain unverified. Target API 34.
+The PocketPal protocol, error cases, provider responses and OAuth callbacks were tested with simulations. The reader was checked against public Polymarket, Wikipedia and Hong Kong Observatory data. The local API, model detection and reader were also checked on Android. Local requests have a three-minute deadline and a 144-token response limit. Check any incomplete response against the sources. Paid API access remains unverified. Target API 34.
 
 ## Build and test
 
@@ -126,7 +126,7 @@ OddsBeam AI（原名 Tideboard）係獨立開源 Android 睇盤 App。請直接�
 4. 想喺手機分析，另外安裝 [PocketPal AI](https://github.com/a-ghorbani/pocketpal-ai/releases/tag/v1.25.1)，喺入面下載同載入模型。去 Settings 關閉 Auto Offload/Load，再去 Local API server 開啟 Serve the loaded model。保持 Allow other devices on the network 關閉。
 5. 返 OddsBeam AI「關於 → PocketPal」，撳「連接並檢查模型」。預設只連呢部手機嘅 127.0.0.1:8080。同機其他 App 都可能連到或佔用呢個埠，建議先喺 PocketPal 設定專用金鑰，確認服務開咗先輸入。唔好重用雲端金鑰。斷線唔會自動轉用雲端。
 6. 如果用雲端，喺「關於 → API 金鑰」揀平台，保留預填模型，撳「輸入 API 金鑰」再儲存。唔使裝 PocketPal 或登入 CLI。自訂相容 API 要填網址同模型。供應商可能按用量收費。
-7. 撳「交畀 AI 分析」，可以先搜尋、剔走無關資料、預覽內容，再撳「立即分析」。搜尋會將關鍵字送到搜尋服務。AI 可能出錯，請自己核實原文。App 唔會代你落單。
+7. 撳「交畀 AI 分析」，可以先搜尋、剔選有關資料、預覽內容，再撳「立即分析」。只預選符合香港氣溫市場日期嘅天文台預報。更新報價會保留勾選，想更新摘錄就再搜尋。搜尋會將關鍵字送到搜尋服務。AI 可能出錯，請自己核實原文。App 唔會代你落單。
 8. 新版已移除內置模型引擎。之前喺 v0.4 下載嘅模型會保留，可以去 OddsBeam AI 嘅 PocketPal 設定自行刪除。兩個 App 嘅模型檔案各自獨立。
 
 ## Related open-source work

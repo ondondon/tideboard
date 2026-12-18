@@ -1,6 +1,6 @@
 # OddsBeam AI Bridge
 
-Legacy support for users paired through v0.3.0. Version 0.5.0 offers PocketPal and direct APIs for new connections. Existing paths, credentials and environment variables remain compatible.
+Legacy support for users paired through v0.3.0. Version 0.5.1 offers PocketPal and direct APIs for new connections. Existing paths, credentials and environment variables remain compatible.
 
 自架版只供本人使用。手機經 HTTPS 將所選市場嘅公開快照交畀你自己嘅 Google Antigravity、GitHub Copilot、Claude Code 或 Codex CLI，攞返文字分析。AI 供應商會收到快照，亦可能收費。分析期間唔會上網查證消息、接駁錢包或落單。請勿將連線密碼、API 金鑰或登入檔寄畀其他人。
 

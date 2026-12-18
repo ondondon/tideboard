@@ -22,6 +22,10 @@ final class PocketPalClient {
     private static final int MAX_RESPONSE = 128 * 1024;
     private static final int PROBE_MS = 6000;
     private static final int GENERATE_MS = 180000;
+    private boolean incomplete;
+
+    boolean incomplete() { return incomplete; }
+
     private volatile boolean cancelled;
     private volatile HttpURLConnection active;
 
@@ -72,6 +76,7 @@ final class PocketPalClient {
     }
 
     synchronized String analyze(int port, String key, String model, String prompt) throws Failure {
+        incomplete = false;
         if (!validId(model) || prompt == null || prompt.length() > 12000 || prompt.trim().isEmpty())
             throw new Failure("invalid");
         // PocketPal serves one active model. Passing a name cannot switch or pin it.
@@ -82,7 +87,8 @@ final class PocketPalClient {
                     .put("model", model)
                     .put("messages", new JSONArray().put(message))
                     .put("stream", false)
-                    .put("max_tokens", 512)
+                    .put("max_tokens", 144)
+                    .put("temperature", 0.15)
                     .put("chat_template_kwargs", new JSONObject().put("enable_thinking", false));
             JSONObject answer = request(port, key, body.toString().getBytes(StandardCharsets.UTF_8));
             if (!"chat.completion".equals(answer.opt("object"))) throw new Failure("error");
@@ -95,6 +101,7 @@ final class PocketPalClient {
                     !reply.isNull("function_call")) throw new Failure("error");
             String text = ((String) reply.opt("content")).trim();
             if (text.isEmpty() || text.length() > 8192 || echoed(text, key)) throw new Failure("error");
+            incomplete = "length".equals(choice.optString("finish_reason"));
             return text;
         } catch (JSONException e) {
             throw new Failure("error");

@@ -134,7 +134,7 @@ function searchPanel() {
 
 function showSources() {
   $('#findings').innerHTML=`<p>${aiText('useEvidence')}</p>`+evidence.map((r,i)=>
-    `<div class="finding"><label><input type="checkbox" data-ref="${i}" checked><span><b class="mint"></b>${esc(r.title)}</span></label>
+    `<div class="finding"><label><input type="checkbox" data-ref="${i}"${Research.selectByDefault(r,detail.slug)?' checked':''}><span><b class="mint"></b>${esc(r.title)}</span></label>
       ${r.snippet?`<p>${esc(r.snippet)}</p>`:''}
       <button class="row account" data-ai="source" data-index="${i}">${esc(r.source)} ${esc(r.date)} ${icon('external')}</button></div>`).join('');
 }
@@ -167,7 +167,7 @@ function chosenSources() {
   return Array.from(document.querySelectorAll('[data-ref]:checked'), el=>evidence[Number(el.dataset.ref)]);
 }
 
-function localReview(text) {
+function localReview(text,partial) {
   const rows=chosenSources(), prediction=Research.forecast(rows,detail.slug);
   const data=JSON.parse(snapshot.prompt.split('\n').pop());
   const bid=data.book?.bids[0]?.priceCents,ask=data.book?.asks[0]?.priceCents;
@@ -179,6 +179,7 @@ function localReview(text) {
 
 
   return `<section class="panel advice"><h2>PocketPal · ${esc(pocketStatus().model)}</h2>
+    ${partial?'<strong class="neg">'+aiText('partial')+'</strong>':''}
     <p>${esc(text)}</p>${meta.map(line=>`<p class="fact">${esc(line)}</p>`).join('')}
     <small>${aiText('caution')}</small></section>`;
 }
@@ -187,7 +188,7 @@ function analysisPrompt(cfg) {
   const local=localMode();
   if(!local&&cfg&&TideAI.cli(cfg.kind)) return snapshot.prompt;
   const rows=chosenSources();
-  return Research.analysis(snapshot.prompt,locale(),rows,local);
+  return Research.analysis(snapshot.prompt,locale(),rows,local,detail.slug);
 }
 
 
@@ -237,12 +238,12 @@ window.tideConfigChanged = status => {
   } else if(status!=='cancelled') toast(aiText(wasLogin?'loginError':'invalidConfig'));
 };
 
-function resetReview() {
+function resetReview(keepSources=false) {
   clearTimeout(expiryTimer);
   if(inflight?.local) window.Native?.stopLocal?.();
   inflight=null;
   searchJob=null;
-  evidence=[];
+  if(!keepSources) evidence=[];
   snapshot=null;
 }
 
@@ -268,8 +269,12 @@ function renderAI() {
 async function refreshSnapshot() {
   if(inflight) return;
   const key=++view;
-  resetReview();
-  $('#searchBox').textContent='';
+  // A price refresh keeps completed searches and the user's exact checkbox choices.
+  // An outstanding search belongs to the previous snapshot and must not populate this one.
+  const keepSources=!searchJob && !!$('#sources');
+  resetReview(keepSources);
+  if(!keepSources) $('#searchBox').textContent='';
+  $('#searchBox').hidden=true;
   $('#snapshot').innerHTML=busy();
   $('#analysis').textContent='';
   $('#runPanel').textContent='';
@@ -307,7 +312,8 @@ async function refreshSnapshot() {
     ${missing?`<small>${aiText('incomplete')}</small>`:''}
     ${market.acceptingOrders?'':`<small>${t('Orders unavailable','暫不接受落單')}</small>`}
     <details><summary>${aiText('previewData')}</summary><pre dir="auto">${esc(prompt)}</pre></details></div>`;
-  $('#searchBox').innerHTML=searchPanel();
+  if(!keepSources) $('#searchBox').innerHTML=searchPanel();
+  $('#searchBox').hidden=false;
   refreshRunButton();
   expiryTimer=setTimeout(()=>{
     if(!ai || key!==view || inflight) return;
@@ -397,12 +403,13 @@ window.tideAIResult=(id,status,text)=>{
   if(cancelled) {
     panel.textContent='';
   } else if(local) {
-    if(status==='ok'&&text&& !TideAI.stale(snapshot)) {
-      try {panel.innerHTML=localReview(text);}
+    const received=status==='ok'||status==='partial';
+    if(received&&text&& !TideAI.stale(snapshot)) {
+      try {panel.innerHTML=localReview(text,status==='partial');}
       catch {panel.textContent=aiText('localError');}
     } else {
       if(modelState()!=='ready') $('#connection').outerHTML=aiSettings(true);
-      panel.textContent=status==='ok'?aiText('stale'):pocketError(status);
+      panel.textContent=received?aiText('stale'):pocketError(status);
     }
   } else if(status!=='ok') {
     const safe=['auth','busy','timeout','network','invalid','rate'].includes(status)?status:'error';

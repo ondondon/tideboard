@@ -138,7 +138,7 @@ final class DeviceAI {
                 JSONObject cfg = AiVault.readPocket(context);
                 if (cfg != null) {
                     output = client.analyze(cfg.getInt("port"),cfg.getString("token"),expected,prompt);
-                    status = "ok";
+                    status = client.incomplete() ? "partial" : "ok";
                 }
             } catch (PocketPalClient.Failure e) {
                 status = e.status;

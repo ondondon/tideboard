@@ -89,7 +89,7 @@ final class LocalContent extends WebViewClient {
             http.setUseCaches(false);
             http.setInstanceFollowRedirects(false);
             http.setRequestProperty("Accept", "application/json");
-            http.setRequestProperty("User-Agent", "OddsBeamAI/0.5.0 (Android)");
+            http.setRequestProperty("User-Agent", "OddsBeamAI/0.5.1 (Android)");
             int status = http.getResponseCode();
             if (status >= 400 && status <= 599) return error(status);
             if (status != 200) return error(502);

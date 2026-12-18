@@ -103,7 +103,8 @@ public final class PocketPalClientTest {
             check(headers.getFirst("Transfer-Encoding") == null);
             JSONObject body = new JSONObject(new String(raw, StandardCharsets.UTF_8));
             check(ID.equals(body.getString("model")) && !body.getBoolean("stream"));
-            check(body.getInt("max_tokens") <= 2048 && body.getInt("max_tokens") > 0);
+            check(body.getInt("max_tokens") == 144);
+            check(body.getDouble("temperature") == 0.15);
             check(body.getJSONArray("messages").length() == 1);
             JSONObject message = body.getJSONArray("messages").getJSONObject(0);
             check(message.getString("role").equals("user") && PROMPT.equals(message.getString("content")));
@@ -116,7 +117,7 @@ public final class PocketPalClientTest {
             JSONObject reply = new JSONObject().put("role", "assistant").put("reasoning_content", "not for display")
                     .put("content", "echo".equals(scenario) ? KEY : "reason".equals(scenario) ? "" : "  測試 OK\n");
             if ("tool".equals(scenario)) reply.put("tool_calls", new JSONArray());
-            JSONObject choice = new JSONObject().put("index", 0).put("message", reply).put("finish_reason", "stop");
+            JSONObject choice = new JSONObject().put("index", 0).put("message", reply).put("finish_reason", "short".equals(scenario) ? "length" : "stop");
             respond(exchange, 200, new JSONObject().put("object", "chat.completion")
                     .put("model", "swapped".equals(scenario) ? "unexpected" : ID)
                     .put("choices", new JSONArray().put(choice)).toString());
@@ -180,6 +181,10 @@ public final class PocketPalClientTest {
                 scenario = name;
                 fails("error", PocketPalClientTest::analyze);
             }
+            scenario = "short";
+            check("測試 OK".equals(analyze()) && client.incomplete());
+            scenario = "ok";
+            check("測試 OK".equals(analyze()) && !client.incomplete());
             scenario = "swapped";
             fails("changed", PocketPalClientTest::analyze);
             scenario = "no_model";
