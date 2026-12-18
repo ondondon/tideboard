@@ -97,3 +97,20 @@ test('forecast prompt uses only the matching day and preserves the reference num
   assert.equal(other.sources[0].excerpt,hko.snippet);
   assert.equal(other.priceCents,40);
 });
+
+test('a forecast never provides the final measurement and only explicit settlement fields are shown',()=>{
+  const field='Absolute Daily Max (deg. C)';
+  const rules='Hong Kong Observatory. '+'note '.repeat(80)+'Daily Extract '+field;
+  assert.equal(r.hkoRecord(rules,slug),field);
+  assert.equal(r.hkoRecord(rules,slug.replace('highest','lowest')),null);
+  assert.equal(r.hkoRecord(rules.replace('Max','Min'),slug.replace('highest','lowest')),field.replace('Max','Min'));
+  assert.equal(r.hkoRecord(rules.replace('Daily Extract','weekly'),slug),null);
+  assert.equal(r.hkoRecord(rules,slug.replace('hong-kong','tokyo')),null);
+  for(const locale of ['en','zh-HK','ja','es','de']) {
+    const prompt=r.analysis(JSON.stringify({rules,question:'20°C?',outcome:'Yes'}),locale,[hko],true,slug);
+    const facts=JSON.parse(prompt.split('\n')[0]);
+    assert.ok(facts.rulesExcerpt.includes(field));
+    assert.ok(facts.rulesExcerpt.includes('Daily Extract'));
+    assert.match(prompt,/預報並非實測|Forecasts are not observed results/);
+  }
+});

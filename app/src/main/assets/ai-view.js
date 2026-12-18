@@ -175,10 +175,15 @@ function localReview(text,partial) {
   if(Number.isFinite(bid)&&Number.isFinite(ask)&&ask>=bid)
     meta.push(aiText('spread')+' · '+fmt(ask-bid)+'¢');
   if(data.history) meta.push(interval+' · '+fmt(data.history.lowCents)+'¢ – '+fmt(data.history.highCents)+'¢');
-  if(prediction) meta.push(aiText('hkoForecast')+' · '+prediction.day+' · '+prediction.low+'°C – '+prediction.high+'°C');
+  const record=prediction&&Research.hkoRecord(data.rules,detail.slug);
+  const forecast=prediction?`<div class="forecast">
+    <b>${aiText('hkoForecast')} · ${esc(prediction.day)} · ${esc(prediction.low)}°C – ${esc(prediction.high)}°C</b>
+    <p>${aiText('hkoCheck')}</p>
+    ${record?`<p>${aiText('ruleField')} · Daily Extract · ${esc(record)}</p>`:''}
+  </div>`:'';
 
 
-  return `<section class="panel advice"><h2>PocketPal · ${esc(pocketStatus().model)}</h2>
+  return `${forecast}<section class="panel advice"><h2>PocketPal · ${esc(pocketStatus().model.split('/').pop())}</h2>
     ${partial?'<strong class="neg">'+aiText('partial')+'</strong>':''}
     <p>${esc(text)}</p>${meta.map(line=>`<p class="fact">${esc(line)}</p>`).join('')}
     <small>${aiText('caution')}</small></section>`;

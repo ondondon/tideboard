@@ -207,6 +207,8 @@ Object.assign(globalThis.AILabels, {
   noResults:['No sources available. Try fewer words or search later.','暫時搵唔到資料，試下減少關鍵字或遲啲再試。','結果なし。単語を減らすか後で再試行してください。','Sin fuentes. Prueba con menos palabras o más tarde.','Keine Quellen. Weniger Wörter verwenden oder später erneut suchen.'],
   spread:['Bid–ask spread','買賣差價','売買スプレッド','Diferencial','Geld-Brief-Spanne'],
   checkRef:['Review source','建議核對來源','確認する資料','Revisar fuente','Quelle prüfen'],
+  hkoCheck:['A forecast cannot settle this market. Check the final observation under the market rules.','預報無法確認結果。請按結算規則核對當日最終實測紀錄。','予報だけで結果は確定しません。判定ルールに従って当日の確定観測値を確認してください。','La previsión no determina el resultado. Verifica el dato observado definitivo según las reglas.','Eine Prognose entscheidet den Markt nicht. Prüfe den endgültigen Messwert laut Marktregeln.'],
+  ruleField:['Field in the rules','規則指定欄位','判定欄','Campo de resolución','Datenfeld laut Regeln'],
   hkoForecast:['HKO forecast (HKT)','天文台預報（香港時間）','香港天文台の予報（香港時間）','Previsión HKO (HKT)','HKO-Prognose (HKT)'],
   consent:['Analyze sends the public snapshot and selected excerpts to this service. Charges may apply.','撳分析會將公開快照同已選摘錄交畀呢個服務，可能要收費。','分析時に公開データと選択した抜粋をサービスに送信します。料金が発生する場合があります。','Al analizar se envían los datos públicos y los extractos seleccionados al servicio. Puede tener coste.','Die Analyse sendet Marktdaten und ausgewählte Auszüge an den Dienst. Kosten sind möglich.']
 });

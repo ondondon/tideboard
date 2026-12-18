@@ -192,3 +192,6 @@ button.account svg{width:16px}
 #pocketResult{color:var(--mint);padding:8px 0 0;overflow-wrap:anywhere}
 .modelBox .primary{min-height:47px;height:auto;padding:9px}
 button[data-act=reader]{margin:-6px 0 9px}
+.forecast{background:#122936;border:1px solid #2d515c;border-radius:14px;padding:14px;margin:10px 0;color:var(--text);font-size:14px}
+.forecast b{color:var(--mint)}
+.forecast p{margin:6px 0 0;line-height:1.5}
