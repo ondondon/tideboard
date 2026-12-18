@@ -173,6 +173,9 @@ button.account svg{width:16px}
 .finding p{margin:6px 0 0 26px}
 .finding .account{font-size:12px;margin:0 0 0 26px;min-height:40px;gap:3px}
 .finding .account svg{width:14px;color:inherit}
+.credits{border-top:1px solid var(--line);margin-top:8px}
+.credits p{margin:10px 0 0}
+.credits .account{font-size:13px}
 #findings:not(:empty){margin-top:10px;font-size:14px}
 #connection,#sources{scroll-margin-top:76px}
 #runPanel .primary{height:auto;min-height:50px;padding:10px 12px}

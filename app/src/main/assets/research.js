@@ -18,6 +18,9 @@
     if(!Array.isArray(rows)) return [];
     return rows.slice(0,5).filter(x=>x && x.title && x.source && typeof x.url==='string' &&
       /^https:\/\/[^\/\s@]+\/\S*$/i.test(x.url)).map(x=>({
+        // Identify the native source before truncating a long publisher hostname.
+        credit:x.source==='Wikipedia · CC BY-SA'?'wikipedia':
+          typeof x.source==='string' && x.source.endsWith(' · GDELT')?'gdelt':'',
         title:clean(x.title,160),source:clean(x.source,72),date:clean(x.date,36),
         snippet:clean(x.snippet,240),url:x.url
       }));

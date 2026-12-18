@@ -45,6 +45,14 @@ public final class ReaderPolicyTest {
             check(ReaderPolicy.follow(base, rejected) == null);
         }
         check(ReaderPolicy.follow(base, "/wiki/Test").toString().equals("https://en.wikipedia.org/wiki/Test"));
+        String credit = ReaderPolicy.wikiNotice(base, "Extract & changes");
+        check(credit.contains("Extract &amp; changes"));
+        check(credit.contains("https://en.wikipedia.org/wiki/Example"));
+        check(credit.contains("CC BY-SA 4.0") && credit.contains("https://creativecommons.org/licenses/by-sa/4.0/"));
+        check(!credit.contains("href="));
+        check(ReaderPolicy.wikiNotice(URI.create("https://en.wikipedia.org.other.org/"), "not wiki").isEmpty());
+        check(ReaderPolicy.wikiNotice(URI.create("https://zh.wikipedia.org/?curid=1&index=2"), "維基百科")
+                .contains("?curid=1&amp;index=2"));
         URI event = ReaderPolicy.document(ReaderPolicy.parse("https://polymarket.com/event/sample-slug"));
         check(ReaderPolicy.event(event) && event.toString().equals("https://gamma-api.polymarket.com/events/slug/sample-slug"));
         check(ReaderPolicy.parse(event.toString()) != null);

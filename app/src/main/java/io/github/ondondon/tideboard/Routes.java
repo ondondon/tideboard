@@ -10,6 +10,13 @@ final class Routes {
         return url != null && url.matches("https://polymarket[.]com/event/[a-zA-Z0-9_-]{1,512}");
     }
 
+    // Only these two app-defined credits can open externally. No search text or URL is appended.
+    static String creditLink(String id) {
+        if ("credit:gdelt".equals(id)) return "https://www.gdeltproject.org/";
+        if ("credit:wikipedia".equals(id)) return "https://creativecommons.org/licenses/by-sa/4.0/";
+        return null;
+    }
+
     static String assetType(String path) {
         if (path == null) return null;
         switch (path) {

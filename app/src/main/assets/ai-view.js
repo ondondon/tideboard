@@ -85,11 +85,22 @@ function searchPanel() {
     <div id="findings" aria-live="polite"></div></section>`;
 }
 
+function sourceCredits(rows) {
+  const credits=[];
+  if(rows.some(row=>row.credit==='gdelt')) credits.push(
+    `<p>${aiText('newsCredit')} · The GDELT Project</p>
+     <button class="row account" data-ai="gdeltCredit">www.gdeltproject.org · ${aiText('outside')} ${icon('external')}</button>`);
+  if(rows.some(row=>row.credit==='wikipedia')) credits.push(
+    `<p>${aiText('wikiCredit')}</p>
+     <button class="row account" data-ai="wikiCredit">CC BY-SA 4.0 · ${aiText('outside')} ${icon('external')}</button>`);
+  return credits.length?`<div class="credits">${credits.join('')}</div>`:'';
+}
+
 function showSources() {
   $('#findings').innerHTML=`<p>${aiText('useEvidence')}</p>`+evidence.map((r,i)=>
     `<div class="finding"><label><input type="checkbox" data-ref="${i}"${Research.selectByDefault(r,detail.slug)?' checked':''}><span><b class="mint"></b>${esc(r.title)}</span></label>
       ${r.snippet?`<p>${esc(r.snippet)}</p>`:''}
-      <button class="row account" data-ai="source" data-index="${i}">${esc(r.source)} ${esc(r.date)} ${icon('external')}</button></div>`).join('');
+      <button class="row account" data-ai="source" data-index="${i}">${esc(r.source)} ${esc(r.date)} ${icon('external')}</button></div>`).join('')+sourceCredits(evidence);
 }
 function findEvidence() {
   if(!snapshot||inflight||searchJob||!$('#topic')) return;
@@ -289,6 +300,8 @@ function handleDeviceAction(button) {
       break;
     case 'deleteConfirmed': if(!window.Native.removeOldModels()) toast(aiText('error')); updateConnection(true); break;
     case 'search': findEvidence(); break;
+    case 'gdeltCredit': window.Native?.openSource?.('credit:gdelt',locale()); break;
+    case 'wikiCredit': window.Native?.openSource?.('credit:wikipedia',locale()); break;
     case 'source': window.Native?.openSource?.(evidence[Number(button.dataset.index)].url,locale()); break;
   }
 }

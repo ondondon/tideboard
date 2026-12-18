@@ -310,7 +310,13 @@ public final class ReaderActivity extends Activity {
             }
             return html.toString();
         }
-        return ReaderPolicy.article(page.body, page.origin);
+        String credit = ReaderPolicy.wikiNotice(page.origin, t(
+                "Wikipedia contributors · Reformatted extract",
+                "維基百科貢獻者 · 已節錄及重新排版",
+                "ウィキペディアの執筆者 · 抜粋して再整形",
+                "Colaboradores de Wikipedia · Extracto con formato adaptado",
+                "Wikipedia-Autoren · Neu formatierter Auszug"));
+        return credit + ReaderPolicy.article(page.body, page.origin);
     }
 
     private void outside() {

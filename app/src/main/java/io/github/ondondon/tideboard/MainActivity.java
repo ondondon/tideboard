@@ -86,7 +86,11 @@ public final class MainActivity extends Activity {
 
         @JavascriptInterface
         public void openSource(String url, String locale) {
-            if (device.mayOpen(url) || Routes.eventLink(url)) {
+            String credit = Routes.creditLink(url);
+            if (credit != null) {
+                launch(new Intent(Intent.ACTION_VIEW, Uri.parse(credit))
+                        .addCategory(Intent.CATEGORY_BROWSABLE));
+            } else if (device.mayOpen(url) || Routes.eventLink(url)) {
                 launch(ReaderActivity.intent(MainActivity.this, url, locale));
             }
         }

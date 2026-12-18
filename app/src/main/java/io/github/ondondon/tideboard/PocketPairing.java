@@ -52,7 +52,12 @@ final class PocketPairing {
         SharedPreferences p = prefs(context);
         String data = p.getString("data", null);
         String iv = p.getString("iv", null);
-        if (data == null && iv == null) return new PocketPairing(p.getInt(PORT, DEFAULT_PORT), "");
+        if (data == null && iv == null) {
+            // A lost preferences file can leave the old key behind. Only an installation
+            // without either part of the pairing can start a keyless connection.
+            if (keystore().containsAlias(NAME)) throw new IOException();
+            return new PocketPairing(p.getInt(PORT, DEFAULT_PORT), "");
+        }
         // An unreadable pairing must never silently become an unauthenticated connection.
         if (data == null || iv == null) throw new IOException();
         SecretKey key = (SecretKey) keystore().getKey(NAME, null);

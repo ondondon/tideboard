@@ -144,7 +144,7 @@ function filters() {
     ${category==='weather'?`<div class="filters cities">${[['Hong Kong','香港'],['Tokyo','東京'],['London','倫敦'],['Seoul','首爾'],['New York','紐約']].map(([city,tc])=>`<button data-act="city" data-id="${city}" class="${query===city?'selected':''}"><span>${t(city,tc)}</span></button>`).join('')}</div>`:''}`;
 }
 function about() {
-  return `<div class="about"><h1>OddsBeam AI <small>v0.6.0</small></h1>
+  return `<div class="about"><h1>OddsBeam AI <small>v0.6.1</small></h1>
     <div class="subtitle">${t('AI-Powered Prediction Market Tools','AI 預測市場分析助手')}</div>
     ${aiSettings()}
     <div class="panel"><h2>${t('Independent market viewer','獨立開源睇盤工具')}</h2>

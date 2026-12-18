@@ -132,7 +132,7 @@ final class ReaderPolicy {
                 http.setAllowUserInteraction(false);
                 http.setConnectTimeout(6000);
                 http.setReadTimeout(7000);
-                http.setRequestProperty("User-Agent", "OddsBeamAI/0.6.0 (https://github.com/ondondon/tideboard)");
+                http.setRequestProperty("User-Agent", "OddsBeamAI/0.6.1 (https://github.com/ondondon/tideboard)");
                 boolean json = weather(uri) || event(uri);
                 http.setRequestProperty("Accept", json ? "application/json" : "text/html,application/xhtml+xml");
                 http.setRequestProperty("Cookie", "");
@@ -164,6 +164,14 @@ final class ReaderPolicy {
             }
         }
         throw new IOException("Unavailable in reader");
+    }
+
+    static String wikiNotice(URI page, String label) {
+        if (!page.getHost().toLowerCase(Locale.ROOT).endsWith(".wikipedia.org")) return "";
+        // The extracted article omits the site's footer. Include both URLs as text so
+        // Android 8 and the isolated reader have the same notice without cross-site loads.
+        return "<p><small>" + escape(label) + "<br>" + escape(page.toString())
+                + "<br>CC BY-SA 4.0 · " + Routes.creditLink("credit:wikipedia") + "</small></p>";
     }
 
     static String escape(String text) {

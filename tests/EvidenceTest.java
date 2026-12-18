@@ -92,6 +92,7 @@ public final class EvidenceTest {
         check(pages.length() == 2);
         check(pages.getJSONObject(0).getString("title").equals("Example City"));
         check(pages.getJSONObject(0).getString("snippet").equals("An example & test."));
+        check(pages.getJSONObject(0).getString("source").equals("Wikipedia · CC BY-SA"));
         check(pages.getJSONObject(0).getString("url").equals("https://en.wikipedia.org/?curid=123"));
         check(pages.getJSONObject(0).getString("date").isEmpty());
         String clipped = pages.getJSONObject(1).getString("snippet");

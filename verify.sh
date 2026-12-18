@@ -19,8 +19,10 @@ src=app/src/main/java/io/github/ondondon/tideboard
 javac -cp "$jar" -d build/tests "$src/Routes.java" tests/RoutesTest.java \
   "$src/EvidenceSearch.java" "$src/EvidenceSources.java" tests/EvidenceTest.java \
   "$src/PocketPalClient.java" tests/PocketPalClientTest.java \
+  "$src/PocketPairing.java" tests/PocketPairingTest.java \
+  tests/pairing/android/content/*.java tests/pairing/android/util/Base64.java \
   "$src/ReaderPolicy.java" tests/ReaderPolicyTest.java
-for name in RoutesTest EvidenceTest PocketPalClientTest ReaderPolicyTest; do
+for name in RoutesTest EvidenceTest PocketPalClientTest PocketPairingTest ReaderPolicyTest; do
   java -cp "build/tests:$jar" "io.github.ondondon.tideboard.$name"
 done
 if [ "$#" -eq 0 ]; then set -- assembleDebug lintDebug; fi

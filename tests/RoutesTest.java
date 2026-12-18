@@ -34,6 +34,13 @@ public final class RoutesTest {
         event(false, "https://polymarket.com@example.org/event/test");
         event(false, "https://polymarket.com:443/event/test");
 
+        check("https://www.gdeltproject.org/".equals(Routes.creditLink("credit:gdelt")), true, "news");
+        check("https://creativecommons.org/licenses/by-sa/4.0/".equals(Routes.creditLink("credit:wikipedia")),
+                true, "license");
+        for (String id : new String[]{null, "credit:gdelt?query=abc", "credit:wikipedia#fragment",
+                "credit:gdelt/extra", "https://www.gdeltproject.org/", "credit:https://example.org/"}) {
+            check(Routes.creditLink(id) == null, true, id);
+        }
         String gamma = "https://gamma-api.polymarket.com";
         api(true, gamma + "/events?limit=10&active=true");
         api(true, gamma + "/events/slug/High-temp_2026");

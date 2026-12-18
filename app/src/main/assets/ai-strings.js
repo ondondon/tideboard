@@ -1,5 +1,8 @@
 // Locale order: en, zh-HK, ja, es, de.
 globalThis.AILabels = {
+  wikiCredit: ["Wikipedia contributors · Reformatted excerpts","維基百科貢獻者 · 已節錄及重新排版","ウィキペディアの執筆者 · 抜粋して再整形","Colaboradores de Wikipedia · Extractos con formato adaptado","Wikipedia-Autoren · Neu formatierte Auszüge"],
+  newsCredit: ["News index","新聞索引","ニュース索引","Índice de noticias","Nachrichtenindex"],
+  outside: ["Open externally","外部開啟","外部で開く","Abrir fuera","Extern öffnen"],
   pairingError: ["Unable to read this pairing. Retry before removing it.","讀唔到配對資料。請先重試，再決定係咪移除。","ペアリングを読み込めません。削除する前に再試行してください。","No se puede leer la vinculación. Vuelve a intentarlo antes de eliminarla.","Kopplung nicht lesbar. Versuche es vor dem Entfernen erneut."],
   retry: ["Retry","重試","再試行","Reintentar","Erneut versuchen"],
   confirm: ["Confirm removal","確定移除","削除する","Confirmar eliminación","Entfernen bestätigen"],
