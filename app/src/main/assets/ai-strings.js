@@ -5,16 +5,9 @@ globalThis.AILabels = {
   compatible: ['OpenAI-compatible API', '相容 OpenAI 嘅 API', 'OpenAI 互換 API', 'API compatible con OpenAI', 'OpenAI-kompatible API'],
   endpoint: ['Full HTTPS URL', '完整 HTTPS 網址', '完全な HTTPS URL', 'URL HTTPS completa', 'Vollständige HTTPS-URL'],
   model: ['Model ID', '模型 ID', 'モデル ID', 'ID del modelo', 'Modell-ID'],
-  cliHint: [
-    'Run OddsBeam AI Bridge on your own computer or VPS. Enter the full URL ending in /v1/analyze, then enter the connection code in the next step.',
-    '請喺自己嘅電腦或 VPS 運行 OddsBeam AI Bridge。填入以 /v1/analyze 結尾嘅完整網址，下一步再輸入連接碼。',
-    'ご自身の PC または VPS で OddsBeam AI Bridge を起動します。末尾が /v1/analyze の完全な URL を入力し、次の画面で接続コードを入力してください。',
-    'Ejecuta OddsBeam AI Bridge en tu equipo o VPS. Introduce la URL completa terminada en /v1/analyze y, en el siguiente paso, el código de conexión.',
-    'Starte OddsBeam AI Bridge auf deinem eigenen Rechner oder VPS. Gib die vollständige URL mit der Endung /v1/analyze ein und im nächsten Schritt den Verbindungscode.'
-  ],
   apiHint: [
-    'Use only your own API key. It is stored encrypted on this phone. Set a usage limit.',
-    '只用自己嘅 API 金鑰。金鑰會加密儲存喺呢部手機。請設定用量上限。',
+    'Keep the default model or change it. Enter your own API key below. It is encrypted on this phone. API usage may cost extra.',
+    '已預填模型，可以直接撳「輸入 API 金鑰」。金鑰會加密儲存喺手機，API 用量可能另計。',
     'ご自身の API キーのみ使用してください。キーはこの端末に暗号化して保存されます。利用上限を設定してください。',
     'Usa solo tu propia clave de API. Se guarda cifrada en este teléfono. Define un límite de uso.',
     'Verwende nur deinen eigenen API-Schlüssel. Er wird verschlüsselt auf diesem Gerät gespeichert. Lege ein Nutzungslimit fest.'
@@ -57,13 +50,6 @@ globalThis.AILabels = {
     '分析ボタンを押すと、選んだサービスに公開市場データが送信されます。料金が発生する場合があります。ウォレット情報や注文は送信されません。',
     'Los datos públicos del mercado solo se envían al servicio elegido al pulsar Analizar. Puede haber cargos. No se envían datos de la cartera ni órdenes.',
     'Erst wenn du die Analyse startest, gehen die öffentlichen Marktdaten an den gewählten Dienst. Es können Kosten entstehen. Wallet-Daten und Orders werden nicht übermittelt.'
-  ],
-  overview: [
-    'Connect Antigravity, Copilot, Claude Code or Codex CLI on your own host, or choose an API. The analysis stays on this page and is cleared when you leave.',
-    '可以連接自架嘅 Antigravity、Copilot、Claude Code、Codex CLI 或指定 API。AI 分析只留喺本頁，離開就會清除。',
-    'ご自身で運用する Antigravity、Copilot、Claude Code、Codex CLI、または指定の API に接続できます。AI の分析結果はこの画面にのみ表示され、画面を離れると消えます。',
-    'Conecta tu propia instalación de Antigravity, Copilot, Claude Code o Codex CLI, o elige una API. El análisis de IA solo se muestra en esta página y se borra al salir.',
-    'Verbinde deine eigene Installation von Antigravity, Copilot, Claude Code oder Codex CLI oder wähle eine API. Die KI-Analyse wird nur hier angezeigt und beim Verlassen der Seite gelöscht.'
   ],
   auth: [
     'Authentication failed. Set up the connection again.',
@@ -148,7 +134,7 @@ globalThis.AILabels = {
 };
 
 Object.assign(globalThis.AILabels, {
-  account: ['Manage API keys on official site','登入官網管理 API 金鑰','公式サイトで API キーを管理','Gestionar claves en la web oficial','API-Schlüssel beim Anbieter verwalten'],
+  account: ['Manage API keys on official site','官網管理金鑰（可選）','公式サイトで API キーを管理','Gestionar claves en la web oficial','API-Schlüssel beim Anbieter verwalten'],
   signin: ['Sign in with OpenRouter','用 OpenRouter 登入','OpenRouter でログイン','Iniciar sesión con OpenRouter','Mit OpenRouter anmelden'],
   loginHint: [
     'Authorize in your browser and return here. The default openrouter/free uses a rotating selection of models. Other models can cost credits.',
@@ -168,20 +154,6 @@ Object.assign(globalThis.AILabels, {
 });
 
 Object.assign(globalThis.AILabels, {
-  agyHint: [
-    'Sign in to the official Antigravity CLI on your own Linux host. Use your personal quota only. Review credit overages before analyzing.',
-    '先喺自己嘅 Linux 電腦登入官方 Antigravity CLI。只限本人使用，分析前請核對訂閱額度同超額收費設定。',
-    'ご自身の Linux 端末で公式 Antigravity CLI にログインしてください。個人利用限定です。利用枠と追加料金の設定を確認してください。',
-    'Inicia sesión en la CLI oficial de Antigravity en tu equipo Linux. Solo para uso personal. Revisa el cupo y los cargos por exceso.',
-    'Melde dich auf deinem Linux-Rechner bei der offiziellen Antigravity CLI an. Nur für dich. Prüfe Kontingent und Zusatzkosten.'
-  ],
-  copilotHint: [
-    'Use GitHub Copilot CLI on your own Linux host. Requests count toward your GitHub AI credits. Check your spending limit.',
-    '喺自己嘅 Linux 電腦設定 GitHub Copilot CLI。分析會使用 GitHub AI 點數，請先核對用量上限。',
-    'ご自身の Linux 端末で GitHub Copilot CLI を設定します。GitHub AI クレジットを消費するため、利用上限を確認してください。',
-    'Configura GitHub Copilot CLI en tu equipo Linux. Las consultas consumen créditos de IA de GitHub. Revisa tu límite de gasto.',
-    'Richte GitHub Copilot CLI auf deinem Linux-Rechner ein. Anfragen verbrauchen GitHub AI Credits. Prüfe dein Ausgabenlimit.'
-  ],
   hfHint: [
     'Enter a supported model ID and a token with Inference Providers permission. Eligible plans include monthly credits. Check your remaining credits.',
     '填入支援嘅模型 ID，再輸入有 Inference Providers 權限嘅權杖。合資格計劃有每月點數，請先查核餘額。',
@@ -189,25 +161,58 @@ Object.assign(globalThis.AILabels, {
     'Introduce un ID de modelo compatible y un token con permiso para Inference Providers. Consulta los créditos mensuales de tu plan.',
     'Gib eine unterstützte Modell-ID und ein Token mit Inference-Providers-Berechtigung ein. Prüfe dein monatliches Guthaben.'
   ],
-  codexHint: [
-    'Use a dedicated Codex sign-in or API key on your own host. Usage depends on your account.',
-    '喺自己嘅電腦用專用 Codex 登入或 API 金鑰，用量按帳戶計算。',
-    'ご自身の端末で専用の Codex ログインまたは API キーを設定してください。利用枠はアカウントによります。',
-    'Usa un inicio de sesión dedicado de Codex o una clave API en tu equipo. El uso depende de tu cuenta.',
-    'Nutze auf deinem Rechner eine eigene Codex-Anmeldung oder einen API-Schlüssel. Es gelten deine Kontolimits.'
-  ],
-  claudeHint: [
-    'This bridge runs Claude Code with an Anthropic API key and separate API billing.',
-    '呢個連接方式用 Anthropic API 金鑰運行 Claude Code，API 用量另計。',
-    'この接続では Claude Code に Anthropic API キーを使用し、API 料金が別途発生します。',
-    'Esta conexión ejecuta Claude Code con una clave API de Anthropic y facturación de API por separado.',
-    'Diese Verbindung verwendet Claude Code mit einem Anthropic-API-Schlüssel und separater API-Abrechnung.'
-  ]
+  browserLogin: ['Browser sign-in','瀏覽器登入','ブラウザでログイン','Acceso en el navegador','Browser-Anmeldung'],
+  device:['On device','手機運行','端末内','En el móvil','Auf dem Gerät'],
+  key:['API key','API 金鑰','API キー','Clave API','API-Schlüssel'],
+  keyEntry:['Enter API key','輸入 API 金鑰','API キーを入力','Introducir clave API','API-Schlüssel eingeben'],
+  deviceSetup:['Download a model','下載手機模型','モデルをダウンロード','Descargar un modelo','Modell laden'],
+  modelChoice:['Model and size','模型同下載大小','モデルとサイズ','Modelo y tamaño','Modell und Größe'],
+  download:['Download from Hugging Face','從 Hugging Face 下載','Hugging Face から入手','Descargar de Hugging Face','Von Hugging Face laden'],
+  ready:['Ready offline','已可本地運行','準備完了','Listo sin conexión','Lokal verfügbar'],
+  delete:['Delete model','刪除模型','モデルを削除','Borrar modelo','Modell löschen'],
+  localHint:[
+    'No sign-in or key. 0.5B is lighter. 1.5B uses more memory and may give better answers. Both can make mistakes.',
+    '免登入，唔使金鑰。0.5B 較輕巧，1.5B 佔用較多記憶體，答案可能較準確。兩款都有機會出錯。',
+    'ログインやキーは不要。0.5B は軽量です。1.5B はより多くのメモリを使いますが、回答が改善する場合があります。誤りにご注意ください。',
+    'Sin cuenta ni clave. 0.5B es más ligero. 1.5B consume más memoria y puede responder mejor. Ambos pueden equivocarse.',
+    'Kein Konto oder Schlüssel nötig. 0.5B braucht weniger Speicher. 1.5B kann bessere Antworten liefern. Beide können sich irren.'],
+  space:['Allow 600 MB. Use Wi-Fi and keep the app open.','預留 600 MB。建議用 Wi-Fi，下載期間保持 App 開啟。','600 MB 必要です。Wi-Fi でアプリを開いたままにしてください。','Reserva 600 MB. Usa wifi y mantén la app abierta.','600 MB freihalten. WLAN nutzen und App geöffnet lassen.'],
+  largeSpace:['Allow 1.2 GB. Use Wi-Fi and keep the app open.','預留 1.2 GB。建議用 Wi-Fi，下載期間保持 App 開啟。','1.2 GB 必要です。Wi-Fi でアプリを開いたままにしてください。','Reserva 1,2 GB. Usa wifi y mantén la app abierta.','1,2 GB freihalten. WLAN nutzen und App geöffnet lassen.'],
+  unsupported:['On-device AI requires the ARM64 APK and a compatible phone.','手機運行需要 ARM64 版 APK 同相容手機。','対応端末と ARM64 版 APK が必要です。','Necesitas el APK ARM64 y un móvil compatible.','ARM64-APK und kompatibles Gerät erforderlich.'],
+  failed:['Download or verification failed. Retry on Wi-Fi.','下載或驗證失敗，請用 Wi-Fi 再試。','ダウンロードまたは検証に失敗。Wi-Fi で再試行してください。','Error de descarga o verificación. Reintenta por wifi.','Download oder Prüfung fehlgeschlagen. Über WLAN erneut versuchen.'],
+  storage:['Free up storage before downloading.','儲存空間不足，請先騰出空間。','空き容量が足りません。','Libera espacio antes de descargar.','Vor dem Download Speicherplatz freigeben.'],
+  memory:['Low memory. Close other apps or try 0.5B.','記憶體不足，請關閉其他 App 或試用 0.5B。','メモリ不足です。他のアプリを閉じるか 0.5B をお試しください。','Falta memoria. Cierra otras apps o usa 0.5B.','Zu wenig Arbeitsspeicher. Andere Apps schließen oder 0.5B nutzen.'],
+  localError:['Local analysis failed. Retry with 0.5B or download the model again.','本地分析失敗，請試 0.5B 或重新下載模型。','端末内での分析に失敗。0.5B を試すか再ダウンロードしてください。','Falló el análisis local. Prueba 0.5B o descarga el modelo de nuevo.','Lokale Analyse fehlgeschlagen. 0.5B versuchen oder Modell neu laden.'],
+  localLoading:['Analyzing on your phone… Allow up to two minutes.','手機分析中… 可能要等兩分鐘。','端末で分析中… 最大約2分かかります。','Analizando en tu móvil… Puede tardar dos minutos.','Lokale Analyse läuft… Das kann zwei Minuten dauern.'],
+  localConsent:['The model processes the snapshot and checked excerpts on this phone.','模型會喺手機分析快照同已剔選嘅資料。','この端末で市場データと選択した抜粋を分析します。','El móvil procesa los datos y los extractos seleccionados.','Marktdaten und ausgewählte Auszüge werden lokal analysiert.'],
+  caution:['Small model · Check every claim against the sources.','小型模型可能誤讀資料，請逐項核對原文。','小型モデルです。原文と照合してください。','Modelo pequeño. Verifica los datos en las fuentes.','Kleines Modell. Aussagen an den Quellen prüfen.'],
+  previewData:['Preview model input','預覽 AI 會收到嘅資料','モデルへの入力を確認','Ver datos para la IA','Modelleingabe prüfen'],
+  web:['Search for evidence','搜尋參考資料','参考情報を検索','Buscar fuentes','Quellen suchen'],
+  searchHint:[
+    'Optional. Search sends these words to GDELT, Wikipedia and possibly HN via Algolia. Hong Kong weather also uses HKO. Use public terms only.',
+    '自選功能。撳搜尋會將關鍵字交畀 GDELT、維基百科，亦可能經 Algolia 搜尋 Hacker News。香港天氣會另查天文台。請勿輸入私人資料。',
+    '任意。検索語は GDELT、Wikipedia、必要なら Algolia の HN に送信されます。香港の天気は香港天文台も参照。個人情報は入力しないでください。',
+    'Opcional. Envía las palabras a GDELT, Wikipedia y, si hace falta, HN vía Algolia. Para Hong Kong también consulta el observatorio. Evita datos privados.',
+    'Optional. Suchbegriffe gehen an GDELT, Wikipedia und ggf. HN über Algolia. Für Hongkongs Wetter wird auch das HKO abgefragt. Nur öffentliche Begriffe eingeben.'],
+  searchNow:['Search','搜尋','検索','Buscar','Suchen'],
+  useEvidence:['Analysis includes checked excerpts. Coverage may be incomplete. GDELT dates show discovery.','分析會用已剔選嘅摘錄。資料未必齊全，GDELT 日期係發現時間。','選択した抜粋を分析します。情報は不完全な場合があります。GDELT は検出日時です。','El análisis usa los extractos marcados. Puede faltar información. La fecha GDELT indica detección.','Markierte Auszüge fließen ein. Ergebnisse evtl. unvollständig. GDELT zeigt das Erfassungsdatum.'],
+  noResults:['No sources available. Try fewer words or search later.','暫時搵唔到資料，試下減少關鍵字或遲啲再試。','結果なし。単語を減らすか後で再試行してください。','Sin fuentes. Prueba con menos palabras o más tarde.','Keine Quellen. Weniger Wörter verwenden oder später erneut suchen.'],
+  overview:[
+    'Run Qwen locally or use an API key. Model downloads use Hugging Face. Web search is optional. Results disappear when you leave.',
+    '可以喺手機運行 Qwen 或使用 API 金鑰。模型由 Hugging Face 下載。網上搜尋可自由選用，離開分析頁就會清除結果。',
+    '端末内の Qwen または API キーを利用できます。モデルは Hugging Face から取得。ウェブ検索は任意で、分析結果は画面を離れると消えます。',
+    'Usa Qwen en el móvil o una clave API. Los modelos se descargan de Hugging Face. La búsqueda es opcional. Al salir se borran los resultados.',
+    'Qwen lokal oder per API-Schlüssel analysieren. Modelle stammen von Hugging Face. Die Websuche ist optional. Beim Verlassen werden Ergebnisse gelöscht.']
 });
 
 Object.assign(globalThis.AILabels, {
-  browserLogin: ['Browser sign-in','瀏覽器登入','ブラウザでログイン','Acceso en el navegador','Browser-Anmeldung'],
-  personalCLI: ['Personal CLI bridge','自架 CLI 連接','個人用 CLI ブリッジ','Puente CLI personal','Eigene CLI-Bridge'],
-  accessKey: ['API key or token','API 金鑰或權杖','API キーまたはトークン','Clave API o token','API-Schlüssel oder Token'],
-  bridgeGuide: ['Bridge setup guide','自架連接設定指南','ブリッジの設定ガイド','Guía de configuración del puente','Anleitung zur CLI-Bridge']
+  issueA:['Check for a final result. A forecast or estimate cannot establish the outcome.','先核對有冇正式結果。預報或估算唔能夠證實最終結果。','正式な結果を確認してください。予報や推定だけでは確定できません。','Comprueba el resultado oficial. Una previsión no confirma el desenlace.','Das endgültige Ergebnis prüfen. Eine Prognose reicht dafür nicht aus.'],
+  issueB:['Compare the publisher with the source named in the resolution rules. Check its original record.','對照結算規則指定嘅來源同報道出處，再查原始紀錄。','判定ルールが指定する情報源と発表元を照合し、原資料を確認してください。','Compara el origen con la fuente que exigen las reglas y verifica el registro original.','Herausgeber mit der in den Regeln genannten Quelle vergleichen und das Original prüfen.'],
+  issueC:['Compare the date, time zone and location in the evidence with the exact market conditions.','逐項核對資料嘅日期、時區同地點，確認同市場條件一致。','資料の日付、タイムゾーン、場所が市場の条件と一致するか確認してください。','Contrasta la fecha, zona horaria y ubicación con las condiciones del mercado.','Datum, Zeitzone und Ort mit den Marktbedingungen abgleichen.'],
+  issueD:['Look for direct evidence of the selected outcome. A price or headline alone is insufficient.','要搵能夠直接核實所選結果嘅證據。單靠報價或新聞標題未足夠。','選択した結果を直接裏付ける資料を探してください。価格や見出しだけでは不十分です。','Busca pruebas directas del resultado. El precio o el titular por sí solos no bastan.','Direkte Belege für das Ergebnis suchen. Kurs oder Schlagzeile allein reichen nicht.'],
+  issueE:['Check the exact threshold, units and rounding in the full rules before comparing values.','比較數值之前，請先核對完整規則嘅界線、單位同四捨五入方法。','数値を比べる前に、しきい値、単位、丸め方を全ルールで確認してください。','Antes de comparar, comprueba el umbral, las unidades y el redondeo en las reglas.','Vor dem Vergleich Grenzwert, Einheit und Rundung anhand der vollständigen Regeln prüfen.'],
+  spread:['Bid–ask spread','買賣差價','売買スプレッド','Diferencial','Geld-Brief-Spanne'],
+  checkRef:['Review source','建議核對來源','確認する資料','Revisar fuente','Quelle prüfen'],
+  hkoForecast:['HKO forecast (HKT)','天文台預報（香港時間）','香港天文台の予報（香港時間）','Previsión HKO (HKT)','HKO-Prognose (HKT)'],
+  consent:['Analyze sends the public snapshot and selected excerpts to this service. Charges may apply.','撳分析會將公開快照同已選摘錄交畀呢個服務，可能要收費。','分析時に公開データと選択した抜粋をサービスに送信します。料金が発生する場合があります。','Al analizar se envían los datos públicos y los extractos seleccionados al servicio. Puede tener coste.','Die Analyse sendet Marktdaten und ausgewählte Auszüge an den Dienst. Kosten sind möglich.']
 });

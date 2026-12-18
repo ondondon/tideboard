@@ -3,6 +3,7 @@
   'use strict';
   const providers = Object.freeze({
     openrouter: {name:'OpenRouter', fixed:'https://openrouter.ai/api/v1/chat/completions'},
+    routerkey: {name:'OpenRouter', fixed:'https://openrouter.ai/api/v1/chat/completions',preset:true},
     agy: {name:'Google Antigravity CLI', suffix:'/v1/analyze'},
     copilot: {name:'GitHub Copilot CLI', suffix:'/v1/analyze'},
     claude: {name:'Claude Code CLI', suffix:'/v1/analyze'},

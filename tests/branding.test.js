@@ -39,11 +39,9 @@ test('English and Traditional Chinese product subtitles are available', () => {
   }
 });
 
-test('all five AI setup hints refer to the renamed bridge', () => {
-  const languages = ['en', 'zh-HK', 'ja', 'es', 'de'];
-  const hints = globalThis.AILabels.cliHint;
-  assert.equal(hints.length, languages.length);
-  languages.forEach((locale, i) => {
-    assert.ok(hints[i].includes(brand + ' Bridge'), 'Missing bridge name in ' + locale);
-  });
+test('local AI and API choices replace CLI setup', () => {
+  const view = main('assets/ai-view.js');
+  assert.ok(view.includes('data-ai="local"') && view.includes('data-ai="api"'));
+  assert.doesNotMatch(view, /bridgeGuide|personalCLI|cliHint/);
+  assert.equal(globalThis.AILabels.device.length, 5);
 });

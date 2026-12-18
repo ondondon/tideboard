@@ -166,3 +166,26 @@ button.account svg{width:16px}
 .about .subtitle{color:var(--mint);font-size:15px;font-weight:550;margin-bottom:18px}
 
 .settingsBody .providerHelp{font-size:14px;line-height:1.5;color:#c7e8e5;padding:11px 12px;border-radius:10px;background:#143337}
+.modeSwitch{display:grid;grid-template-columns:1fr 1fr;padding:4px;gap:4px;border-radius:13px;background:#081424;border:1px solid var(--line)}
+.modeSwitch button{font-size:14px;color:#aabed6;border-radius:10px;line-height:1.25;padding:5px}
+.modeSwitch [aria-pressed=true]{background:#163b3d;color:var(--mint);box-shadow:inset 0 0 0 1px #2f6863}
+.connection .modeSwitch+details{border:0;margin:0}
+.connection .modeSwitch+details summary{font-size:16px;margin-bottom:-6px}
+.connection .settingsBody{padding-top:5px}
+.modelBox progress{width:100%;accent-color:var(--mint)}
+.modelBox .primary{margin-top:14px}
+.savedService{border-bottom:1px solid var(--line);margin-bottom:12px}
+.sources svg{color:var(--mint);width:18px}
+.sources p,.finding{font-size:13px;color:#b3c4da;line-height:1.55;margin:9px 0}
+.sources .search{background:var(--bg)}
+.sources .search input{min-width:0}
+.finding{padding:11px 0 0;border-top:1px solid var(--line)}
+.finding label{color:var(--text);display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer}
+.finding input{width:18px;height:18px;flex-shrink:0;accent-color:var(--mint);margin:2px 0 0}
+.finding p{margin:6px 0 0 26px}
+.finding .account{font-size:12px;margin:0 0 0 26px;min-height:40px;gap:3px}
+.finding .account svg{width:14px;color:inherit}
+#findings:not(:empty){margin-top:10px;font-size:14px}
+#connection,#sources{scroll-margin-top:76px}
+#runPanel .primary{height:auto;min-height:50px;padding:10px 12px}
+.advice .fact{font-size:14px;line-height:1.45;color:#c1d5eb;margin:10px 0}.advice small{display:block;margin-top:12px}

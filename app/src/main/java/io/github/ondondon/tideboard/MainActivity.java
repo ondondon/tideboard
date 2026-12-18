@@ -15,6 +15,7 @@ import android.widget.Toast;
 public final class MainActivity extends Activity {
     private WebView web;
     private AiController ai;
+    private DeviceAI device;
 
     @Override
     @SuppressLint("SetJavaScriptEnabled")
@@ -32,6 +33,7 @@ public final class MainActivity extends Activity {
 
         web.setWebViewClient(new LocalContent(getAssets()));
         ai = new AiController(this, web);
+        device = new DeviceAI(web);
         web.addJavascriptInterface(new Links(), "Native");
         setContentView(web);
         web.loadUrl(LocalContent.HOME);
@@ -90,6 +92,33 @@ public final class MainActivity extends Activity {
             ai.run(id, eventUrl, prompt);
         }
 
+        @JavascriptInterface
+        public String modelStatus(boolean large) { return device.status(large); }
+
+        @JavascriptInterface
+        public void modelManage(String action, boolean large) { device.manage(action, large); }
+
+        @JavascriptInterface
+        public void stopLocal() { device.stop(); }
+
+        @JavascriptInterface
+        public void runLocal(String id, String eventUrl, String prompt, boolean large) {
+            device.run(id, eventUrl, prompt, large);
+        }
+
+        @JavascriptInterface
+        public void searchSources(String id, String query, String locale) {
+            device.search(id, query, locale);
+        }
+
+        @JavascriptInterface
+        public void openSource(String url) {
+            if (device.mayOpen(url)) {
+                launch(new Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                        .addCategory(Intent.CATEGORY_BROWSABLE));
+            }
+        }
+
         private void shareText(String text) {
             Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
                     .putExtra(Intent.EXTRA_TEXT, text);
@@ -119,6 +148,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        device.close();
         ai.close();
         web.removeJavascriptInterface("Native");
         setContentView(new android.view.View(this));

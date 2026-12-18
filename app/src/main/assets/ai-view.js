@@ -1,70 +1,185 @@
 'use strict';
 
-// Only non-secret configuration is visible to the page. Key entry is a native dialog.
+// API secrets are entered only in Android's protected dialog.
 const aiText = key => AILabels[key][['en','zh-HK','ja','es','de'].indexOf(locale())];
 const providerName = id => TideAI.providers[id].name || aiText('compatible');
 let detailScroll=0, snapshot=null, inflight=null, expiryTimer=null;
-let configPending=false;
+let configPending=false, modelTimer, selectedMode=null, searchJob=null, evidence=[];
 
 function aiStatus() {
-  try {
-    const cfg=JSON.parse(window.Native.aiStatus());
-    return TideAI.restore(cfg);
-  } catch { /* Browser previews have no native credential storage. */ }
-  return null;
+  try { return TideAI.restore(JSON.parse(window.Native.aiStatus())); }
+  catch { return null; }
+}
+const largeModel=()=>read('local-size','small')==='large';
+const modelName=()=>largeModel()?'1.5B':'0.5B';
+function modelState() {
+  try { return window.Native.modelStatus(largeModel()); } catch { return 'unsupported'; }
+}
+function activeMode(cfg) {
+  if (selectedMode) return selectedMode;
+  const mode=read('analysis-mode',null);
+  if(mode==='local'||mode==='api') return mode;
+  return cfg||modelState()==='unsupported'?'api':'local';
+}
+const localMode=()=>$('#connection')?.dataset.mode==='local';
+function requestId() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(12)), x=>x.toString(16).padStart(2,'0')).join('');
 }
 
-function fields(kind, savedConfig) {
-  const isCli=TideAI.cli(kind);
+function modelFields(state) {
+  const downloading=state.startsWith('download:');
+  const ready=state==='ready';
+  const p=Number(state.split(':')[1])||0;
+  if (state==='unsupported') return `<p class="dim">${aiText('unsupported')}</p>`;
+  return `<div class="modelBox">
+    <label>${aiText('modelChoice')}<select id="modelSize" ${downloading||state==='running'?'disabled':''}>
+    <option value="small" ${largeModel()?'':'selected'}>Qwen2.5 · 0.5B · 491 MB</option>
+    <option value="large" ${largeModel()?'selected':''}>Qwen2.5 · 1.5B · 1.12 GB</option>
+    </select></label>
+    <p>${aiText('localHint')}</p>
+    ${ready?`<div class="between"><span class="mint">✓ ${aiText('ready')}</span><span id="deleteModel"><button class="neg" data-ai="delete">${aiText('delete')}</button></span></div>`:
+      downloading?`<progress max="100" value="${p}"></progress><div class="between"><span>${p}%</span><button data-ai="stopDownload">${aiText('cancel')}</button></div>`:
+      state==='running'?`<p>${aiText('localLoading')}</p>`:
+      `${['failed','storage'].includes(state)?`<p class="neg">${aiText(state)}</p>`:''}
+      <small>${aiText(largeModel()?'largeSpace':'space')}</small>
+      <button class="primary" data-ai="download">${aiText('download')}</button>`}
+    </div>`;
+}
+
+function watchModel(state) {
+  clearTimeout(modelTimer);
+  if(!state.startsWith('download:') && state!=='running') return;
+  modelTimer=setTimeout(()=>{
+    if (!localMode()||inflight) return;
+    const next=modelState();
+    if(state!==next) {
+      $('#modelFields').innerHTML=modelFields(next);
+      refreshRunButton();
+    }
+    watchModel(next);
+  },600);
+}
+
+function fields(kind,savedConfig) {
   const fixed=TideAI.providers[kind].fixed;
   const old=savedConfig?.kind===kind?savedConfig:null;
-  const address=isCli?'https://host.example/v1/analyze':'https://host.example/v1/chat/completions';
   const router=kind==='openrouter';
-  const choices=['openrouter/free','openrouter/auto','anthropic/claude-sonnet-5.5','openai/gpt-6.2-sol','google/gemini-4-neon','deepseek/deepseek-v4.1-flash-1214'];
-  const hint=router?'loginHint':isCli?'cliHint':kind==='hf'?'hfHint':fixed?'apiHint':'customHint';
-  const help={agy:'agyHint',copilot:'copilotHint',codex:'codexHint',claude:'claudeHint'}[kind];
-  return `${help?`<p class="providerHelp">${aiText(help)}</p>`:''}<p class="dim">${aiText(hint)}</p>
-    ${isCli?`<button class="row account" data-ai="guide">${icon('external')}${aiText('bridgeGuide')}</button>`:''}
-    ${fixed?`<div class="endpoint">${fixed}</div>`:
-      `<label>${aiText('endpoint')}<input id="address" type="url" dir="ltr" maxlength="512" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="${address}" value="${esc(old?.endpoint)}"></label>`}
-    ${fixed && (!router || old)?`<button class="row account" data-ai="account">${icon('external')}${aiText('account')}</button>`:''}
-    ${isCli?'':`<label>${aiText('model')}<input id="model" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="128" placeholder="${aiText('model')}" value="${esc(old?.model||(router?'openrouter/free':''))}"></label>`}
-    ${router?`<div class="models">${choices.map(model=>`<button type="button" data-ai="model" data-model="${model}">${model}</button>`).join('')}</div>`:''}`;
+  const model=old?.model||Research.defaults[kind]||'';
+  const hint=router?'loginHint':kind==='hf'?'hfHint':fixed?'apiHint':'customHint';
+  return `<p>${aiText(hint)}</p>
+    ${fixed?'':`<label>${aiText('endpoint')}<input id="address" type="url" dir="ltr" maxlength="512" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="https://host.example/v1/chat/completions" value="${esc(old?.endpoint)}"></label>`}
+    <label>${aiText('model')}<input id="model" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="128" placeholder="${aiText('model')}" value="${esc(model)}"></label>
+    ${fixed && (!router || old)?`<button class="row account" data-ai="account">${icon('external')}${aiText('account')}</button>`:''}`;
 }
 
 function actionLabel(kind,cfg) {
-  return aiText(kind!=='openrouter'?'continue':cfg?.kind==='openrouter'?'saveModel':'signin');
+  return aiText(kind!=='openrouter'?'keyEntry':cfg?.kind==='openrouter'?'saveModel':'signin');
 }
-
-function serviceOptions(kind) {
-  const groups={browserLogin:[],personalCLI:[],accessKey:[]};
-  for(const k of Object.keys(TideAI.providers)) {
-    const group=k==='openrouter'?'browserLogin':TideAI.cli(k)?'personalCLI':'accessKey';
-    groups[group].push(`<option value="${k}" ${kind===k?'selected':''}>${providerName(k)}</option>`);
-  }
-  return Object.entries(groups).map(([k,options])=>
-    `<optgroup label="${aiText(k)}">${options.join('')}</optgroup>`).join('');
+function cloudFields(cfg) {
+  // Gracefully keep a previously paired bridge usable. New users never need a host.
+  const legacy=cfg && TideAI.cli(cfg.kind);
+  const kind=cfg&&!legacy?cfg.kind:'openai';
+  const services=['openai','anthropic','gemini','deepseek','groq','mistral','hf','routerkey','compatible','openrouter'];
+  return `${cfg?`<div class="savedService"><b>${esc(providerName(cfg.kind))}</b> · ${esc(cfg.model)}
+      <div class="endpoint" dir="ltr">${esc(cfg.endpoint)}</div>
+      <div id="remove"><button class="neg" data-ai="remove">${aiText('disconnect')}</button></div>
+      ${cfg.kind==='openrouter'||cfg.kind==='routerkey'?`<small>${aiText('revoke')}</small>`:''}</div>`:''}
+    <label>${aiText('service')}<select id="service">${services.map(k=>
+      `<option value="${k}" ${kind===k?'selected':''}>${providerName(k)}${k==='openrouter'?' · '+aiText('browserLogin'):k==='routerkey'?' · API':''}</option>`).join('')}</select></label>
+    <div id="fields">${fields(kind,cfg)}</div>
+    ${cfg?`<small>${aiText('replace')}</small>`:''}
+    <button class="ai center" data-ai="setup"><span>${actionLabel(kind,cfg)}</span>${icon('arrow')}</button>
+    <div id="authNotice"></div><p id="setupError" class="neg" role="alert"></p>`;
 }
-
 function aiSettings(expand=false) {
-  const cfg=aiStatus();
-  const kind=cfg?.kind || 'openrouter';
-  return `<section class="panel connection" id="connection">
-    ${cfg?`<div class="row"><span class="aiLogo">${icon('spark')}</span>
-      <div class="grow"><b>${providerName(kind)}</b> <span class="meta">${esc(cfg.model)}</span>
-      <div class="endpoint" dir="ltr">${esc(cfg.endpoint)}</div></div></div>`:''}
-    <details ${expand||!cfg?'open':''}><summary>${aiText(cfg?'settings':'setup')}</summary><div class="settingsBody">
-      <label>${aiText('service')}<select id="service">${serviceOptions(kind)}</select></label>
-      <div id="fields">${fields(kind,cfg)}</div>
-      ${cfg?`<small>${aiText('replace')}</small>`:''}
-      <button class="ai center" data-ai="setup"><span>${actionLabel(kind,cfg)}</span>${icon('arrow')}</button>
-      ${cfg?`<div id="remove"><button class="neg" data-ai="remove">${aiText('disconnect')}</button></div>`:''}
-      ${cfg?.kind==='openrouter'?`<small>${aiText('revoke')}</small>`:''}
-      <div id="authNotice"></div>
-      <p id="setupError" class="neg" role="alert"></p>
-    </div></details>
-  </section>`;
+  const cfg=aiStatus(), state=modelState();
+  const local=activeMode(cfg)==='local';
+  const configured=local?state==='ready':!!cfg;
+  const name=local?'Qwen2.5 · '+modelName():cfg?providerName(cfg.kind):'';
+  if(local) watchModel(state); else clearTimeout(modelTimer);
+  return `<section class="panel connection" id="connection" data-mode="${local?'local':'api'}">
+    <div class="modeSwitch">
+      <button data-ai="local" aria-pressed="${local}">${aiText('device')}</button>
+      <button data-ai="api" aria-pressed="${!local}">${aiText('key')}</button>
+    </div>
+    <details ${expand||!configured?'open':''}><summary>${configured?esc(name):aiText(local?'deviceSetup':'setup')}</summary>
+      <div class="settingsBody">${local?`<div id="modelFields">${modelFields(state)}</div>`:cloudFields(cfg)}</div>
+    </details></section>`;
 }
+function chooseMode(mode) {
+  selectedMode=mode;
+  save('analysis-mode',mode);
+  updateConnection(true);
+}
+
+function searchPanel() {
+  const q=Research.keywords(detail.title);
+  return `<section class="panel sources" id="sources">
+    <h2 class="row">${icon('search')}${aiText('web')}</h2>
+    <p>${aiText('searchHint')}</p>
+    <div class="search"><input id="topic" type="search" maxlength="160" aria-label="${aiText('web')}" value="${esc(q)}" autocomplete="off" spellcheck="false">
+    <button data-ai="search">${aiText('searchNow')}</button></div>
+    <div id="findings" aria-live="polite"></div></section>`;
+}
+
+function showSources() {
+  $('#findings').innerHTML=`<p>${aiText('useEvidence')}</p>`+evidence.map((r,i)=>
+    `<div class="finding"><label><input type="checkbox" data-ref="${i}" checked><span><b class="mint"></b>${esc(r.title)}</span></label>
+      ${r.snippet?`<p>${esc(r.snippet)}</p>`:''}
+      <button class="row account" data-ai="source" data-index="${i}">${esc(r.source)} ${esc(r.date)} ${icon('external')}</button></div>`).join('');
+}
+function findEvidence() {
+  if(!snapshot||inflight||searchJob||!$('#topic')) return;
+  const q=$('#topic').value.trim();
+  if(!q) return $('#topic').focus();
+  searchJob={id:requestId(),key:view};
+  evidence=[];
+  $('#findings').innerHTML=busy();
+  $('#topic').disabled=true;
+  $('[data-ai=search]').disabled=true;
+  $('#analysis').textContent='';
+  refreshRunButton();
+  try { window.Native.searchSources(searchJob.id,q,locale()); }
+  catch { window.tideEvidence(searchJob.id,null); }
+}
+window.tideEvidence=(id,raw)=>{
+  if(!ai||searchJob?.id!==id||searchJob.key!==view) return;
+  searchJob=null;
+  $('#topic').disabled=false;
+  $('[data-ai=search]').disabled=false;
+  try { evidence=Research.sources(JSON.parse(raw)); } catch { evidence=[]; }
+  if(evidence.length) showSources();
+  else $('#findings').textContent=aiText('noResults');
+  refreshRunButton();
+};
+
+function chosenSources() {
+  return Array.from(document.querySelectorAll('[data-ref]:checked'), el=>evidence[Number(el.dataset.ref)]);
+}
+
+function localReview(text) {
+  const rows=chosenSources(), prediction=Research.forecast(rows,detail.slug);
+  const data=JSON.parse(snapshot.prompt.split('\n').pop());
+  const bid=data.book?.bids[0]?.priceCents,ask=data.book?.asks[0]?.priceCents;
+  const meta=[];
+  if(Number.isFinite(bid)&&Number.isFinite(ask)&&ask>=bid)
+    meta.push(aiText('spread')+' · '+fmt(ask-bid)+'¢');
+  if(data.history) meta.push(interval+' · '+fmt(data.history.lowCents)+'¢ – '+fmt(data.history.highCents)+'¢');
+  if(prediction) meta.push(aiText('hkoForecast')+' · '+prediction.day+' · '+prediction.low+'°C – '+prediction.high+'°C');
+  const {key,ref}=Research.focus(text,rows.length);
+  if(ref) meta.push(aiText('checkRef')+' ['+ref+'] · '+rows[ref-1].title);
+  return `<section class="panel advice"><h2>${aiText('device')} · Qwen2.5 ${modelName()}</h2>
+    <p>${aiText(key)}</p>${meta.map(line=>`<p class="fact">${esc(line)}</p>`).join('')}
+    <small>${aiText('caution')}</small></section>`;
+}
+
+function analysisPrompt(cfg) {
+  const local=localMode();
+  if(!local&&cfg&&TideAI.cli(cfg.kind)) return snapshot.prompt;
+  const rows=chosenSources();
+  return Research.analysis(snapshot.prompt,locale(),rows,local);
+}
+
 
 function configure() {
   if(configPending || inflight) return;
@@ -91,9 +206,9 @@ function configure() {
   }
 }
 
-function updateConnection() {
+function updateConnection(expand=false) {
   if(!$('#connection')) return;
-  $('#connection').outerHTML=aiSettings();
+  $('#connection').outerHTML=aiSettings(expand);
   if (ai) {
     $('#analysis').textContent='';
     refreshRunButton();
@@ -114,7 +229,10 @@ window.tideConfigChanged = status => {
 
 function resetReview() {
   clearTimeout(expiryTimer);
+  if(inflight?.local) window.Native?.stopLocal?.();
   inflight=null;
+  searchJob=null;
+  evidence=[];
   snapshot=null;
 }
 
@@ -128,6 +246,7 @@ function renderAI() {
     <p>${esc(currentMarket().question)}</p>
     <div id="snapshot" aria-live="polite"></div>
     ${aiSettings()}
+    <div id="searchBox"></div>
     <div id="runPanel"></div>
     <div id="analysis" role="status"></div>
     <small>${t('AI may be wrong. Check the latest prices and rules yourself.','AI 可能出錯，請自行查核最新報價及規則。')}</small>
@@ -140,6 +259,7 @@ async function refreshSnapshot() {
   if(inflight) return;
   const key=++view;
   resetReview();
+  $('#searchBox').textContent='';
   $('#snapshot').innerHTML=busy();
   $('#analysis').textContent='';
   $('#runPanel').textContent='';
@@ -176,7 +296,8 @@ async function refreshSnapshot() {
       <span>${t('Ask','賣價')} ${cents(levels?.asks[0]?.price)}</span></div>
     ${missing?`<small>${aiText('incomplete')}</small>`:''}
     ${market.acceptingOrders?'':`<small>${t('Orders unavailable','暫不接受落單')}</small>`}
-    <details><summary>${aiText('preview')}</summary><pre dir="auto">${esc(prompt)}</pre></details></div>`;
+    <details><summary>${aiText('previewData')}</summary><pre dir="auto">${esc(prompt)}</pre></details></div>`;
+  $('#searchBox').innerHTML=searchPanel();
   refreshRunButton();
   expiryTimer=setTimeout(()=>{
     if(!ai || key!==view || inflight) return;
@@ -186,42 +307,94 @@ async function refreshSnapshot() {
 }
 
 function refreshRunButton(again=false) {
-  if(!ai || !$('#runPanel')) return;
-  const run=$('#runPanel');
+  if(!ai||!$('#runPanel')||inflight) return;
+  const run=$('#runPanel'),local=localMode(),cfg=aiStatus();
   run.textContent='';
-  if(!aiStatus() || !snapshot || inflight) return;
+  if(!snapshot) return;
+  const bridge=!local&&cfg&&TideAI.cli(cfg.kind);
+  $('#sources').hidden=!!bridge;
+  const preview=$('#snapshot pre');
+  const prompt=analysisPrompt(cfg);
+  if (preview) preview.textContent=prompt;
+  let ref=0;
+  document.querySelectorAll("[data-ref]").forEach(el=>{ el.nextElementSibling.firstElementChild.textContent=el.checked?"["+(++ref)+"] ":""; });
+  if(searchJob || (local ? modelState()!=='ready' : !cfg)) return;
   if(TideAI.stale(snapshot)) {
     run.innerHTML=`<button class="secondary more" data-ai="refresh">${aiText('refresh')}</button>`;
     return;
   }
-  run.innerHTML=`<small>${aiText('consent')}</small>
-    <button class="primary" data-ai="run">${icon('spark')} ${aiText(again?'again':'run')}</button>`;
+  const target=local?'Qwen2.5 · '+modelName():providerName(cfg.kind);
+  run.innerHTML=`<small>${aiText(local?'localConsent':'consent')}</small>
+    <button class="primary" data-ai="run">${icon('spark')} ${aiText(again?'again':'run')} · ${esc(target)}</button>`;
 }
 
 function beginAnalysis() {
-  if(!ai || inflight || configPending || !snapshot || !aiStatus()) return;
+  const local=localMode(), cfg=aiStatus();
+  if(!ai || inflight || configPending || searchJob || !snapshot || (local?modelState()!=='ready':!cfg)) return;
   if(TideAI.stale(snapshot) || snapshot.token!==outcome().token) { refreshRunButton(); return; }
-  const id=Array.from(crypto.getRandomValues(new Uint8Array(12)), x=>x.toString(16).padStart(2,'0')).join('');
-  inflight={id, key:view, token:snapshot.token};
+  const id=requestId(), prompt=analysisPrompt(cfg);
+  if($('#snapshot pre').textContent!==prompt) { refreshRunButton(); return; }
+  inflight={id, key:view, token:snapshot.token,local};
   $('#connection details').open=false;
   $('#connection').inert=true;
+  $('#sources').inert=true;
   $('#snapshot button').disabled=true;
   $('#runPanel').textContent='';
-  $('#analysis').innerHTML=`<div class="panel">${busy()}<small>${aiText('loading')}</small></div>`;
-  try { window.Native.aiRun(id,link(),snapshot.prompt); }
-  catch { window.tideAIResult(id,'error',''); }
+  $('#analysis').innerHTML=`<div class="panel">${busy()}<small>${aiText(local?'localLoading':'loading')}</small>
+    ${local?`<button class="neg" data-ai="stop">${aiText('cancel')}</button>`:''}</div>`;
+  try {
+    if (local) window.Native.runLocal(id,link(),prompt,largeModel());
+    else window.Native.aiRun(id,link(),prompt);
+  } catch { window.tideAIResult(id,'error',''); }
 }
+
+function manageModel(action) {
+  window.Native?.modelManage?.(action,largeModel());
+  updateConnection(true);
+}
+
+function handleDeviceAction(button) {
+  switch(button.dataset.ai) {
+    case 'local': case 'api': chooseMode(button.dataset.ai); break;
+    case 'download': manageModel('download'); break;
+    case 'stopDownload': manageModel('cancel'); break;
+    case 'delete':
+      $('#deleteModel').innerHTML=`<button data-ai="cancel">${aiText('cancel')}</button> · <button class="neg" data-ai="deleteConfirmed">${aiText('confirm')}</button>`;
+      break;
+    case 'deleteConfirmed': manageModel('delete'); break;
+    case 'search': findEvidence(); break;
+    case 'source': window.Native?.openSource?.(evidence[Number(button.dataset.index)].url); break;
+  }
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.target.id==='topic' && e.key==='Enter') { e.preventDefault();findEvidence(); }
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='topic'&&evidence.length) {
+    evidence=[]; $('#findings').textContent=''; $('#analysis').textContent=''; refreshRunButton();
+  }
+});
 
 // Replies are inert text. A late response cannot populate a different event or outcome.
 window.tideAIResult=(id,status,text)=>{
   if(!ai || !inflight || inflight.id!==id || inflight.key!==view ||
       inflight.token!==outcome().token) return;
+  const {local,cancelled}=inflight;
   inflight=null;
+  $('#sources').inert=false;
   $('#connection').inert=false;
   $('#snapshot button').disabled=false;
   const panel=$('#analysis');
   panel.textContent='';
-  if(status!=='ok') {
+  if(cancelled) {
+    panel.textContent='';
+  } else if(local) {
+    if(status==='ok'&&text&& !TideAI.stale(snapshot)) {
+      try {panel.innerHTML=localReview(text);}
+      catch {panel.textContent=aiText('localError');}
+    } else panel.textContent=aiText(status==='memory'?'memory':status==='busy'?'busy':status==='ok'?'stale':'localError');
+  } else if(status!=='ok') {
     const safe=['auth','busy','timeout','network','invalid','rate'].includes(status)?status:'error';
     panel.textContent=aiText(safe);
   } else {
@@ -243,6 +416,14 @@ window.tideAIResult=(id,status,text)=>{
 };
 
 document.addEventListener('change',e=>{
+  if(e.target.id==='modelSize') {
+    save('local-size',e.target.value);
+    updateConnection(true);
+  }
+  if(e.target.hasAttribute('data-ref')) {
+    $('#analysis').textContent='';
+    refreshRunButton();
+  }
   if(e.target.id==='service') {
     const cfg=aiStatus();
     $('#fields').innerHTML=fields(e.target.value,cfg);
@@ -253,11 +434,13 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',e=>{
   const button=e.target.closest('[data-ai]');
   if(button?.dataset.ai==='cancelLogin') { window.Native.aiCancelLogin(); return; }
+  if(button?.dataset.ai==='stop'&&inflight?.local) {
+    inflight.cancelled=true; button.disabled=true; window.Native.stopLocal(); return;
+  }
   if(!button || inflight || configPending) return;
   switch(button.dataset.ai) {
-    case 'guide': window.Native?.aiAccount?.('bridgeGuide'); break;
-    case 'account': window.Native?.aiAccount?.($('#service').value); break;
-    case 'model': $('#model').value=button.dataset.model; break;
+    default: handleDeviceAction(button); break;
+    case 'account': window.Native?.aiAccount?.($('#service').value==='routerkey'?'openrouter':$('#service').value); break;
     case 'setup': configure(); break;
     case 'refresh': refreshSnapshot(); break;
     case 'run': beginAnalysis(); break;
