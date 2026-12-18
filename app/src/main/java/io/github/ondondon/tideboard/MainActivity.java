@@ -14,7 +14,6 @@ import android.widget.Toast;
 
 public final class MainActivity extends Activity {
     private WebView web;
-    private AiController ai;
     private DeviceAI device;
 
     @Override
@@ -32,7 +31,6 @@ public final class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(false);
 
         web.setWebViewClient(new LocalContent(getAssets()));
-        ai = new AiController(this, web);
         device = new DeviceAI(this, web);
         web.addJavascriptInterface(new Links(), "Native");
         setContentView(web);
@@ -54,45 +52,6 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void aiConfigure(String kind, String endpoint, String model, String locale) {
-            ai.configure(kind, endpoint, model, locale);
-        }
-
-        @JavascriptInterface
-        public void aiAccount(String provider) {
-            String url = Routes.account(provider);
-            if (url != null) {
-                launch(new Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                        .addCategory(Intent.CATEGORY_BROWSABLE));
-            }
-        }
-
-        @JavascriptInterface
-        public void aiCancelLogin() {
-            ai.cancelLogin();
-        }
-
-        @JavascriptInterface
-        public void aiRouterModel(String model) {
-            ai.changeRouterModel(model);
-        }
-
-        @JavascriptInterface
-        public String aiStatus() {
-            return ai.status();
-        }
-
-        @JavascriptInterface
-        public void aiClear() {
-            ai.clear();
-        }
-
-        @JavascriptInterface
-        public void aiRun(String id, String eventUrl, String prompt) {
-            ai.run(id, eventUrl, prompt);
-        }
-
-        @JavascriptInterface
         public String pocketStatus() { return device.status(); }
 
         @JavascriptInterface
@@ -110,7 +69,7 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void pocketConnect(int port, String action, String locale) { device.configure(port, action, locale); }
+        public void pocketConnect(int port, String action, String locale) { device.configure(port, action); }
 
         @JavascriptInterface
         public void stopLocal() { device.stop(); }
@@ -162,7 +121,6 @@ public final class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         device.close();
-        ai.close();
         web.removeJavascriptInterface("Native");
         setContentView(new android.view.View(this));
         web.destroy();

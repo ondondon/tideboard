@@ -5,13 +5,18 @@ const assert = require('node:assert/strict');
 require('../app/src/main/assets/ai-strings.js');
 
 const locales = ['en', 'zh-HK', 'ja', 'es', 'de'];
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
 const required = [
-  'settings', 'service', 'compatible', 'endpoint', 'model', 'apiHint', 'customHint',
-  'continue', 'disconnect', 'confirm', 'cancel', 'setup', 'configured', 'cleared', 'invalidConfig',
-  'unavailable', 'run', 'again', 'loading', 'preview', 'consent', 'overview', 'auth', 'busy',
-  'timeout', 'network', 'invalid', 'rate', 'error', 'mismatch', 'advice', 'snapshot', 'stale',
-  'refresh', 'incomplete', 'replace', 'hfHint', 'web', 'localConsent', 'device', 'pocketOpen','reader','keyEntry'
+  'disconnect','confirm','cancel','cleared','unavailable','run','again','overview','busy','error',
+  'advice','snapshot','stale','refresh','web','localConsent','localLoading','reader','deviceSetup',
+  'pocketOpen','pocketGet','protected','phoneOnly','localNote','pairNote','forgetWarning',
+  'badPort','pocketOffline','noModel','pocketAuth','changed','pocketTimeout','localError'
 ];
+for(const file of ['ai-view.js','app.js']) {
+  const ui=readFileSync(join(__dirname,'../app/src/main/assets',file),'utf8');
+  for(const match of ui.matchAll(/aiText\('([^']+)'\)/g)) required.push(match[1]);
+}
 
 test('AI setup, analysis, and error messages are present in all five languages', () => {
   const labels = globalThis.AILabels;
@@ -26,12 +31,10 @@ test('AI setup, analysis, and error messages are present in all five languages',
   }
 });
 
-test('mobile setup offers local inference and preconfigured keys', () => {
-  const { localHint, endpoint, overview, keyEntry } = globalThis.AILabels;
-  locales.forEach((locale, index) => {
-    assert.match(localHint[index], /PocketPal/, locale);
-    assert.match(endpoint[index], /HTTPS/, locale);
-    assert.match(overview[index], /PocketPal/, locale);
-    assert.match(keyEntry[index], /API/, locale);
+test('all five setups use only PocketPal and have no provider credentials entry', () => {
+  const { localHint, overview, localConsent } = globalThis.AILabels;
+  locales.forEach((locale,index) => {
+    for (const pack of [localHint,overview,localConsent]) assert.match(pack[index], /PocketPal/, locale);
   });
+  assert.doesNotMatch(JSON.stringify(globalThis.AILabels),/API key|API 金鑰|API キー|clave API|API-Schlüssel|OpenRouter|Claude Code/i);
 });

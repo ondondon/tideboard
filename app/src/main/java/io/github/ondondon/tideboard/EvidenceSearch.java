@@ -26,7 +26,7 @@ final class EvidenceSearch {
     private EvidenceSearch() {}
 
     private static final int LIMIT = 128 * 1024;
-    private static final String AGENT = "OddsBeamAI/0.5 (https://github.com/ondondon/tideboard)";
+    private static final String AGENT = "OddsBeamAI/0.6.0 (https://github.com/ondondon/tideboard)";
     private static Long lastNews;
 
     static String search(String query, String lang) throws Exception {

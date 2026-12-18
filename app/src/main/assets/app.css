@@ -134,17 +134,13 @@ html::-webkit-scrollbar{display:none}
 .advisor details,.connection details{white-space:normal}
 .advisor details:not(:first-child),.connection details:not(:first-child){border-top:1px solid var(--line);margin-top:12px}
 .advisor summary,.connection summary{font-size:14px;color:#c4b9ff;line-height:1.4;padding:13px 0;margin-bottom:-8px}
-.connection details:first-child summary{font-size:17px;margin-top:-8px}
+.connection>details>summary{font-size:17px;margin-top:-8px}
 .settingsBody{padding-top:12px}
 .settingsBody label{display:block;font-size:13px;color:#c2cee0;font-weight:600}
-.settingsBody input,.settingsBody select{display:block;width:100%;color:#eef3ff;font-size:16px;font-weight:400;background:#0d192a;border-radius:10px;border:1px solid #304762;padding:11px 12px;margin:5px 0 11px}
-.settingsBody input::placeholder{font-size:13px}
+.settingsBody input{display:block;width:100%;color:#eef3ff;font-size:16px;font-weight:400;background:#0d192a;border-radius:10px;border:1px solid #304762;padding:11px 12px;margin:5px 0 11px}
 .settingsBody p{font-size:14px;line-height:1.55;margin:10px 0}
-.settingsBody .ai{margin-top:14px}
 .settingsBody .neg{font-size:14px}
-.settingsBody p.neg:empty{display:none}
 .endpoint{margin:4px 0;color:#aac2dc;font-size:13px;unicode-bidi:isolate}
-.aiLogo{display:grid;place-items:center;width:40px;height:40px;flex-shrink:0;border-radius:12px;color:#d1c8ff;background:#30294e}
 .snapshotPrice{margin:10px 0 5px;font-size:14px}
 .snapshotPrice b{font-size:20px}
 #snapshot pre{white-space:pre-wrap;overflow:auto;max-height:36vh;overflow-wrap:anywhere;padding:12px;border-radius:10px;background:var(--bg);font:13px/1.5 monospace}
@@ -154,9 +150,6 @@ html::-webkit-scrollbar{display:none}
 #analysis:not(:empty){color:var(--blue);margin:14px 0;scroll-margin:80px 0 148px}
 .advice h2,.advice svg{color:var(--mint)}
 .advice p{white-space:pre-wrap;margin-top:12px;color:var(--text);line-height:1.6;user-select:text}
-.models{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none;margin:8px 0 12px}
-.models button{font-size:13px;color:#bbcdff;background:#192d48;border:1px solid #283e60;border-radius:18px;flex:none;padding:0 12px;min-height:36px}
-#authNotice button{flex-shrink:0}
 button.account{font-size:14px;color:var(--blue);text-align:left}
 button.account svg{width:16px}
 .connection .row .endpoint{font-size:12px}
@@ -165,16 +158,11 @@ button.account svg{width:16px}
 .about h1{margin-bottom:4px}
 .about .subtitle{color:var(--mint);font-size:15px;font-weight:550;margin-bottom:18px}
 
-.settingsBody .providerHelp{font-size:14px;line-height:1.5;color:#c7e8e5;padding:11px 12px;border-radius:10px;background:#143337}
-.modeSwitch{display:grid;grid-template-columns:1fr 1fr;padding:4px;gap:4px;border-radius:13px;background:#081424;border:1px solid var(--line)}
-.modeSwitch button{font-size:14px;color:#aabed6;border-radius:10px;line-height:1.25;padding:5px}
-.modeSwitch [aria-pressed=true]{background:#163b3d;color:var(--mint);box-shadow:inset 0 0 0 1px #2f6863}
-.connection .modeSwitch+details{border:0;margin:0}
-.connection .modeSwitch+details summary{font-size:16px;margin-bottom:-6px}
+.settingsBody .deviceHelp{font-size:14px;line-height:1.5;color:#c7e8e5;padding:11px 12px;border-radius:10px;background:#143337}
 .connection .settingsBody{padding-top:5px}
-.modelBox progress{width:100%;accent-color:var(--mint)}
+#remove button{min-height:44px}
+#port:disabled{opacity:.75}
 .modelBox .primary{margin-top:14px}
-.savedService{border-bottom:1px solid var(--line);margin-bottom:12px}
 .sources svg{color:var(--mint);width:18px}
 .sources p,.finding{font-size:13px;color:#b3c4da;line-height:1.55;margin:9px 0}
 .sources .search{background:var(--bg)}

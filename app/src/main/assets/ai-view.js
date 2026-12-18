@@ -1,48 +1,52 @@
 'use strict';
 
-// API secrets are entered only in Android's protected dialog.
+// The only AI destination is PocketPal on this phone.
 const aiText = key => AILabels[key][['en','zh-HK','ja','es','de'].indexOf(locale())];
-const providerName = id => TideAI.providers[id].name || aiText('compatible');
 let detailScroll=0, snapshot=null, inflight=null, expiryTimer=null;
-let configPending=false, selectedMode=null, searchJob=null, evidence=[];
+let configPending=false, searchJob=null, evidence=[];
 
-function aiStatus() {
-  try { return TideAI.restore(JSON.parse(window.Native.aiStatus())); }
-  catch { return null; }
-}
 function pocketStatus(){
   try {return JSON.parse(window.Native.pocketStatus());}
   catch {return {};}
 }
 function modelState() { return pocketStatus().model?'ready':'idle'; }
-function activeMode(cfg) {
-  const mode=selectedMode||read('analysis-mode',null);
-  if(mode==='local'||mode==='api') return mode;
-  return cfg?'api':'local';
-}
-const localMode=()=>$('#connection')?.dataset.mode==='local';
 function requestId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(12)), x=>x.toString(16).padStart(2,'0')).join('');
 }
-function pocketFields() {
+function aiSettings(expand=false) {
   const cfg=pocketStatus();
-  return `<div class="modelBox">
-    <p class="providerHelp">${aiText('localHint')}</p>
-    <button class="row account" data-ai="pocketOpen">${icon('external')}${aiText(cfg.installed?'pocketOpen':'pocketGet')}</button>
-    <div class="endpoint">127.0.0.1:${cfg.port||8080} · ${aiText(cfg.locked?'protected':'phoneOnly')}</div>
-    <button class="primary" data-ai="probe">${aiText('probe')}</button>
-    <div id="pocketResult" role="status">${cfg.model?'✓ '+esc(cfg.model):''}</div>
-    <details><summary>${aiText('advanced')}</summary>
-      <label>${aiText('port')}<input id="port" type="number" inputmode="numeric" min="1024" max="65535" value="${cfg.port||8080}"></label>
-      <small>${aiText('keyNote')}</small>
-      <button class="ai" data-ai="pocketKey">${aiText('pocketKey')}</button>
-      ${cfg.locked?`<button class="neg" data-ai="forget">${aiText('disconnect')}</button>`:''}
+  const forgetPairing=`<div id="remove"><button class="neg" data-ai="forget">${aiText('disconnect')}</button></div>`;
+  if(typeof cfg.installed!=='boolean') return `<section class="panel connection" id="connection">
+    <p>${cfg.pairingError?aiText('pairingError'):aiText('localError')}</p>
+    <button class="secondary" data-ai="retry">${aiText('retry')}</button>
+    <div id="pocketResult" role="status"></div>
+    ${cfg.pairingError?forgetPairing:''}
+    </section>`;
+  const port=cfg.port||8080;
+  const name=cfg.model?'PocketPal · '+cfg.model.split('/').pop():aiText('deviceSetup');
+  return `<section class="panel connection" id="connection">
+    <details ${expand||!cfg.model?'open':''}>
+      <summary>${esc(name)}</summary>
+      <div class="settingsBody modelBox">
+        <p class="deviceHelp">${aiText('localHint')}</p>
+        <button class="row account" data-ai="pocketOpen">${icon('external')}${aiText(cfg.installed?'pocketOpen':'pocketGet')}</button>
+        <div class="endpoint">127.0.0.1:${port} · ${aiText(cfg.locked?'protected':'phoneOnly')}</div>
+        ${!cfg.locked?`<small>${aiText('localNote')}</small>`:''}
+        ${cfg.installed?`<button class="primary" data-ai="probe">${aiText('probe')}</button>`:''}
+        <div id="pocketResult" role="status">${cfg.model?'✓ '+esc(cfg.model):''}</div>
+        <details><summary>${aiText('advanced')}</summary>
+          <label>${aiText('port')}<input id="port" type="number" inputmode="numeric" min="1024" max="65535" value="${port}" ${cfg.locked?'disabled':''}></label>
+          ${cfg.locked?`<small>${aiText('pairNote')}</small>`:''}
+          ${cfg.locked?forgetPairing:''}
+        </details>
+        ${cfg.legacy?`<div id="deleteModel"><button class="neg" data-ai="delete">${aiText('oldModels')}</button></div>`:''}
+      </div>
     </details>
-    ${cfg.legacy?`<div id="deleteModel"><button class="neg" data-ai="delete">${aiText('oldModels')}</button></div>`:''}
-  </div>`;
+  </section>`;
 }
+
 function probePocket(action) {
-  const port=Number($('#port').value);
+  const port=action==='clear'?8080:Number($('#port')?.value);
   if(!Number.isInteger(port)||port<1024||port>65535) {
     $('#pocketResult').textContent=aiText('badPort');return;
   }
@@ -59,68 +63,17 @@ function pocketError(status) {
 }
 window.tidePocket=status=>{
   configPending=false;
-  if(!localMode()) return;
+  if(!$('#connection')) return;
   $('#connection').inert=false;
   const attempted=$('#port')?.value;
   updateConnection(true);
-  if(status!=='ready'&&status!=='cleared'&&attempted&&$('#port').value!==attempted) {
+  if(status!=='ready'&&status!=='cleared'&&attempted&&$('#port')&&$('#port').value!==attempted) {
     $('#port').value=attempted;
     $('#port').closest('details').open=true;
   }
   if(status==='cleared') toast(aiText('cleared'));
-  else if(status!=='ready'&&status!=='cancelled') $('#pocketResult').textContent=pocketError(status);
+  else if(status!=='ready'&&status!=='cancelled'&&$('#pocketResult')) $('#pocketResult').textContent=pocketError(status);
 };
-
-function fields(kind,savedConfig) {
-  const fixed=TideAI.providers[kind].fixed;
-  const old=savedConfig?.kind===kind?savedConfig:null;
-  const router=kind==='openrouter';
-  const model=old?.model||Research.defaults[kind]||'';
-  const hint=router?'loginHint':kind==='hf'?'hfHint':fixed?'apiHint':'customHint';
-  return `<p>${aiText(hint)}</p>
-    ${fixed?'':`<label>${aiText('endpoint')}<input id="address" type="url" dir="ltr" maxlength="512" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="https://host.example/v1/chat/completions" value="${esc(old?.endpoint)}"></label>`}
-    <label>${aiText('model')}<input id="model" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="128" placeholder="${aiText('model')}" value="${esc(model)}"></label>
-    ${fixed && (!router || old)?`<button class="row account" data-ai="account">${icon('external')}${aiText('account')}</button>`:''}`;
-}
-
-function actionLabel(kind,cfg) {
-  return aiText(kind!=='openrouter'?'keyEntry':cfg?.kind==='openrouter'?'saveModel':'signin');
-}
-function cloudFields(cfg) {
-  // Gracefully keep a previously paired bridge usable. New users never need a host.
-  const legacy=cfg && TideAI.cli(cfg.kind);
-  const kind=cfg&&!legacy?cfg.kind:'openai';
-  const services=['openai','anthropic','gemini','deepseek','groq','mistral','hf','routerkey','compatible','openrouter'];
-  return `${cfg?`<div class="savedService"><b>${esc(providerName(cfg.kind))}</b> · ${esc(cfg.model)}
-      <div class="endpoint" dir="ltr">${esc(cfg.endpoint)}</div>
-      <div id="remove"><button class="neg" data-ai="remove">${aiText('disconnect')}</button></div>
-      ${cfg.kind==='openrouter'||cfg.kind==='routerkey'?`<small>${aiText('revoke')}</small>`:''}</div>`:''}
-    <label>${aiText('service')}<select id="service">${services.map(k=>
-      `<option value="${k}" ${kind===k?'selected':''}>${providerName(k)}${k==='openrouter'?' · '+aiText('browserLogin'):k==='routerkey'?' · API':''}</option>`).join('')}</select></label>
-    <div id="fields">${fields(kind,cfg)}</div>
-    ${cfg?`<small>${aiText('replace')}</small>`:''}
-    <button class="ai center" data-ai="setup"><span>${actionLabel(kind,cfg)}</span>${icon('arrow')}</button>
-    <div id="authNotice"></div><p id="setupError" class="neg" role="alert"></p>`;
-}
-function aiSettings(expand=false) {
-  const cfg=aiStatus(), state=modelState();
-  const local=activeMode(cfg)==='local';
-  const configured=local?state==='ready':!!cfg;
-  const name=local?'PocketPal · '+pocketStatus().model:cfg?providerName(cfg.kind):'';
-  return `<section class="panel connection" id="connection" data-mode="${local?'local':'api'}">
-    <div class="modeSwitch">
-      <button data-ai="local" aria-pressed="${local}">${aiText('device')}</button>
-      <button data-ai="api" aria-pressed="${!local}">${aiText('key')}</button>
-    </div>
-    <details ${expand||!configured?'open':''}><summary>${configured?esc(name):aiText(local?'deviceSetup':'setup')}</summary>
-      <div class="settingsBody">${local?`<div id="modelFields">${pocketFields()}</div>`:cloudFields(cfg)}</div>
-    </details></section>`;
-}
-function chooseMode(mode) {
-  selectedMode=mode;
-  save('analysis-mode',mode);
-  updateConnection(true);
-}
 
 function searchPanel() {
   const q=Research.keywords(detail.title);
@@ -169,7 +122,7 @@ function chosenSources() {
 
 function localReview(text,partial) {
   const rows=chosenSources(), prediction=Research.forecast(rows,detail.slug);
-  const data=JSON.parse(snapshot.prompt.split('\n').pop());
+  const data=JSON.parse(snapshot.prompt);
   const bid=data.book?.bids[0]?.priceCents,ask=data.book?.asks[0]?.priceCents;
   const meta=[];
   if(Number.isFinite(bid)&&Number.isFinite(ask)&&ask>=bid)
@@ -189,37 +142,8 @@ function localReview(text,partial) {
     <small>${aiText('caution')}</small></section>`;
 }
 
-function analysisPrompt(cfg) {
-  const local=localMode();
-  if(!local&&cfg&&TideAI.cli(cfg.kind)) return snapshot.prompt;
-  const rows=chosenSources();
-  return Research.analysis(snapshot.prompt,locale(),rows,local,detail.slug);
-}
-
-
-function configure() {
-  if(configPending || inflight) return;
-  const warning=$('#setupError');
-  if(!window.Native?.aiConfigure) { warning.textContent=aiText('unavailable'); return; }
-  try {
-    const {kind,endpoint,model}=TideAI.settings($('#service').value,$('#address')?.value,$('#model')?.value);
-    warning.textContent='';
-    configPending=true;
-    if(kind==='openrouter' && aiStatus()?.kind==='openrouter') {
-      window.Native.aiRouterModel(model);
-    } else {
-      if(kind==='openrouter') {
-        $('#authNotice').innerHTML=`<div class="between"><small>${aiText('waiting')}</small><button class="neg" data-ai="cancelLogin">${aiText('cancel')}</button></div>`;
-        $('#service').disabled=true;
-      }
-      window.Native.aiConfigure(TideAI.providers[kind].preset?'compatible':kind,endpoint,model,locale());
-    }
-  } catch {
-    configPending=false;
-    $('#authNotice').textContent='';
-    $('#service').disabled=false;
-    warning.textContent=aiText('invalidConfig');
-  }
+function analysisPrompt() {
+  return Research.analysis(snapshot.prompt,locale(),chosenSources(),detail.slug);
 }
 
 function updateConnection(expand=false) {
@@ -231,21 +155,9 @@ function updateConnection(expand=false) {
   }
 }
 
-window.tideConfigChanged = status => {
-  if(!configPending) return;
-  configPending=false;
-  const wasLogin=Boolean($('#authNotice button'));
-  if($('#authNotice')) $('#authNotice').textContent='';
-  if($('#service')) $('#service').disabled=false;
-  if(status==='saved') {
-    updateConnection();
-    toast(aiText('configured'));
-  } else if(status!=='cancelled') toast(aiText(wasLogin?'loginError':'invalidConfig'));
-};
-
 function resetReview(keepSources=false) {
   clearTimeout(expiryTimer);
-  if(inflight?.local) window.Native?.stopLocal?.();
+  if(inflight) window.Native?.stopLocal?.();
   inflight=null;
   searchJob=null;
   if(!keepSources) evidence=[];
@@ -304,8 +216,7 @@ async function refreshSnapshot() {
   const asOf=eventResult.value.time;
   const prompt=TideAnalyst.prompt({event,market,side:chosen,book:levels,points:history,
     interval,locale:locale(),asOf,bookAsOf:bookResult.value?.time});
-  snapshot={asOf,token,prompt,price:o.price,acceptingOrders:market.acceptingOrders,
-    hasAsk:Boolean(levels?.asks.length)};
+  snapshot={asOf,token,prompt};
   const missing=!levels?.bids.length || !levels?.asks.length || !history?.length;
   $('#snapshot').innerHTML=`<div class="panel">
     <div class="between"><small>${aiText('snapshot')} · ${stamp(asOf)}</small>
@@ -329,53 +240,50 @@ async function refreshSnapshot() {
 
 function refreshRunButton(again=false) {
   if(!ai||!$('#runPanel')||inflight) return;
-  const run=$('#runPanel'),local=localMode(),cfg=aiStatus();
+  const run=$('#runPanel');
   run.textContent='';
   if(!snapshot) return;
-  const bridge=!local&&cfg&&TideAI.cli(cfg.kind);
-  $('#sources').hidden=!!bridge;
   const preview=$('#snapshot pre');
-  const prompt=analysisPrompt(cfg);
+  const prompt=analysisPrompt();
   if (preview) preview.textContent=prompt;
   let ref=0;
   document.querySelectorAll("[data-ref]").forEach(el=>{ el.nextElementSibling.firstElementChild.textContent=el.checked?"["+(++ref)+"] ":""; });
-  if(searchJob || (local ? modelState()!=='ready' : !cfg)) return;
-  if(TideAI.stale(snapshot)) {
+  if(searchJob || modelState()!=='ready') return;
+  if(TideAnalyst.stale(snapshot)) {
     run.innerHTML=`<button class="secondary more" data-ai="refresh">${aiText('refresh')}</button>`;
     return;
   }
-  const target=local?'PocketPal':providerName(cfg.kind);
-  run.innerHTML=`<small>${aiText(local?'localConsent':'consent')}</small>
-    <button class="primary" data-ai="run">${icon('spark')} ${aiText(again?'again':'run')} · ${esc(target)}</button>`;
+  run.innerHTML=`<small>${aiText('localConsent')}</small>
+    <button class="primary" data-ai="run">${icon('spark')} ${aiText(again?'again':'run')} · PocketPal</button>`;
 }
 
 function beginAnalysis() {
-  const local=localMode(), cfg=aiStatus();
-  if(!ai || inflight || configPending || searchJob || !snapshot || (local?modelState()!=='ready':!cfg)) return;
-  if(TideAI.stale(snapshot) || snapshot.token!==outcome().token) { refreshRunButton(); return; }
-  const id=requestId(), prompt=analysisPrompt(cfg);
+  if(!ai || inflight || configPending || searchJob || !snapshot || modelState()!=='ready') return;
+  if(TideAnalyst.stale(snapshot) || snapshot.token!==outcome().token) { refreshRunButton(); return; }
+  const id=requestId(), prompt=analysisPrompt();
   if($('#snapshot pre').textContent!==prompt) { refreshRunButton(); return; }
-  inflight={id, key:view, token:snapshot.token,local};
+  inflight={id, key:view, token:snapshot.token};
   $('#connection details').open=false;
   $('#connection').inert=true;
   $('#sources').inert=true;
   $('#snapshot button').disabled=true;
   $('#runPanel').textContent='';
-  $('#analysis').innerHTML=`<div class="panel">${busy()}<small>${aiText(local?'localLoading':'loading')}</small>
-    ${local?`<button class="neg" data-ai="stop">${aiText('cancel')}</button>`:''}</div>`;
+  $('#analysis').innerHTML=`<div class="panel">${busy()}<small>${aiText('localLoading')}</small>
+    <button class="neg" data-ai="stop">${aiText('cancel')}</button></div>`;
   try {
-    if (local) window.Native.runLocal(id,link(),prompt,pocketStatus().model);
-    else window.Native.aiRun(id,link(),prompt);
+    window.Native.runLocal(id,link(),prompt,pocketStatus().model);
   } catch { window.tideAIResult(id,'error',''); }
 }
 
 function handleDeviceAction(button) {
   switch(button.dataset.ai) {
-    case 'local': case 'api': chooseMode(button.dataset.ai); break;
+    case 'retry': updateConnection(true); break;
     case 'probe': probePocket('probe'); break;
-    case 'pocketKey': probePocket('key'); break;
     case 'pocketOpen': window.Native?.openPocket?.(); break;
-    case 'forget': probePocket('clear'); break;
+    case 'forget':
+      $('#remove').innerHTML=`<p>${aiText('forgetWarning')}</p><button data-ai="cancel">${aiText('cancel')}</button> · <button class="neg" data-ai="forgetConfirmed">${aiText('confirm')}</button>`;
+      break;
+    case 'forgetConfirmed': probePocket('clear'); break;
     case 'delete':
       $('#deleteModel').innerHTML=`<button data-ai="cancel">${aiText('cancel')}</button> · <button class="neg" data-ai="deleteConfirmed">${aiText('confirm')}</button>`;
       break;
@@ -398,40 +306,22 @@ document.addEventListener('input',e=>{
 window.tideAIResult=(id,status,text)=>{
   if(!ai || !inflight || inflight.id!==id || inflight.key!==view ||
       inflight.token!==outcome().token) return;
-  const {local,cancelled}=inflight;
+  const {cancelled}=inflight;
   inflight=null;
   $('#sources').inert=false;
   $('#connection').inert=false;
   $('#snapshot button').disabled=false;
   const panel=$('#analysis');
   panel.textContent='';
-  if(cancelled) {
-    panel.textContent='';
-  } else if(local) {
+  if(!cancelled) {
     const received=status==='ok'||status==='partial';
-    if(received&&text&& !TideAI.stale(snapshot)) {
+    if(received&&text&& !TideAnalyst.stale(snapshot)) {
       try {panel.innerHTML=localReview(text,status==='partial');}
       catch {panel.textContent=aiText('localError');}
     } else {
       if(modelState()!=='ready') $('#connection').outerHTML=aiSettings(true);
       panel.textContent=received?aiText('stale'):pocketError(status);
     }
-  } else if(status!=='ok') {
-    const safe=['auth','busy','timeout','network','invalid','rate'].includes(status)?status:'error';
-    panel.textContent=aiText(safe);
-  } else {
-    try {
-      const {suggestion,notes}=TideAI.reply(text,snapshot.token);
-      if(!TideAI.canShow(suggestion,snapshot)) {
-        panel.textContent=aiText('stale');
-      } else {
-        const title=suggestion.action==='WATCH'?t('Watch only','觀望'):
-          t('Hypothetical buy limit','假設買入限價')+' · '+label(outcome())+' · '+fmt(suggestion.priceCents)+'¢';
-        panel.innerHTML=`<section class="panel advice"><div class="row">${icon('spark')}<h2>${esc(title)}</h2></div>
-          <small>${t('Not submitted','未落單')} · ${stamp(snapshot.asOf)}</small><p dir="auto"></p></section>`;
-        panel.querySelector('p').textContent=notes;
-      }
-    } catch { panel.textContent=aiText('mismatch'); }
   }
   refreshRunButton(true);
   panel.scrollIntoView({block:'nearest'});
@@ -442,35 +332,23 @@ document.addEventListener('change',e=>{
     $('#analysis').textContent='';
     refreshRunButton();
   }
-  if(e.target.id==='service') {
-    const cfg=aiStatus();
-    $('#fields').innerHTML=fields(e.target.value,cfg);
-    $('[data-ai=setup] span').textContent=actionLabel(e.target.value,cfg);
-    $('#setupError').textContent='';
-  }
 });
 document.addEventListener('click',e=>{
   const button=e.target.closest('[data-ai]');
-  if(button?.dataset.ai==='cancelLogin') { window.Native.aiCancelLogin(); return; }
-  if(button?.dataset.ai==='stop'&&inflight?.local) {
+  if(button?.dataset.ai==='stop'&&inflight) {
     inflight.cancelled=true; button.disabled=true; window.Native.stopLocal(); return;
   }
   if(!button || inflight || configPending) return;
   switch(button.dataset.ai) {
     default: handleDeviceAction(button); break;
-    case 'account': window.Native?.aiAccount?.($('#service').value==='routerkey'?'openrouter':$('#service').value); break;
-    case 'setup': configure(); break;
     case 'refresh': refreshSnapshot(); break;
     case 'run': beginAnalysis(); break;
-    case 'remove':
-      $('#remove').innerHTML=`<div class="between"><button data-ai="cancel">${aiText('cancel')}</button>
-        <button class="neg" data-ai="confirm">${aiText('confirm')}</button></div>`;
-      break;
-    case 'cancel': updateConnection(); break;
-    case 'confirm':
-      window.Native.aiClear();
-      updateConnection();
-      toast(aiText(aiStatus()?'error':'cleared'));
-      break;
+    case 'cancel': updateConnection(true); break;
   }
+});
+
+// Refresh the install link after a trip to PocketPal. Never send a prompt on resume.
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden||inflight||configPending||!$('#connection')) return;
+  if(!$('[data-ai=probe]') && pocketStatus().installed) updateConnection(true);
 });

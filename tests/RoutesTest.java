@@ -52,13 +52,15 @@ public final class RoutesTest {
         api(false, "//gamma-api.polymarket.com/events");
         api(false, "https://clob.polymarket.com/order");
         api(false, "https://data-api.polymarket.com/book");
-        for (String name : new String[]{"openrouter","openai","anthropic","bridgeGuide","hf","gemini","deepseek","groq","mistral"}) {
-            URI account = URI.create(Routes.account(name));
-            check(account.getScheme().equals("https") && account.getHost() != null
-                    && account.getQuery() == null && account.getUserInfo() == null, true, name);
+        check("text/html".equals(Routes.assetType("/index.html")), true, "index");
+        check("text/css".equals(Routes.assetType("/app.css")), true, "stylesheet");
+        for (String script : new String[]{"data", "chart", "translations", "analyst",
+                "ai-strings", "research", "ai-view", "app"}) {
+            check("text/javascript".equals(Routes.assetType("/" + script + ".js")), true, script);
         }
-        for (String unknown : new String[]{null, "https://example.org", "compatible", "openai?redirect=evil"}) {
-            check(Routes.account(unknown) == null, true, unknown);
+        for (String unknown : new String[]{null, "/ai-core.js", "/remote.js", "/app.js%00",
+                "/../app.js", "//app.js", "/hidden.html", "app.js", "/app.js/extra"}) {
+            check(Routes.assetType(unknown) == null, true, unknown);
         }
         System.out.println("Passed " + checks + " route checks.");
     }

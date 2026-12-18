@@ -1,7 +1,6 @@
 package io.github.ondondon.tideboard;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
@@ -16,7 +15,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** Phone-only PocketPal access, completely separate from remote service credentials. */
+/** PocketPal analysis on the same phone and optional public source search. */
 final class DeviceAI {
     private static final AtomicBoolean searching = new AtomicBoolean();
     private final WebView web;
@@ -26,8 +25,8 @@ final class DeviceAI {
     private final AtomicReference<PocketPalClient> running = new AtomicReference<>();
     private volatile Set<String> links = new HashSet<>();
     private volatile String model = "";
+    private volatile int connectedPort;
     private volatile boolean closed;
-    private AlertDialog dialog;
 
     DeviceAI(Activity activity, WebView web) {
         this.web = web;
@@ -53,38 +52,32 @@ final class DeviceAI {
 
     String status() {
         try {
-            JSONObject cfg = AiVault.readPocket(context);
+            PocketPairing cfg = PocketPairing.read(context);
             return new JSONObject().put("model",model).put("legacy",legacy(false))
                     .put("installed",context.getPackageManager().getLaunchIntentForPackage("com.pocketpalai") != null)
-                    .put("port",cfg == null ? 8080 : cfg.getInt("port"))
-                    .put("locked",cfg != null && !cfg.getString("token").isEmpty()).toString();
+                    .put("port",cfg.port)
+                    .put("locked",cfg.locked()).toString();
         } catch (Exception e) {
-            return "{}";
+            return "{\"pairingError\":true}";
         }
     }
 
-    void configure(int port, String action, String locale) {
+    void configure(int port, String action) {
         main.post(() -> {
             if (closed || activity.isFinishing() || activity.isDestroyed()) return;
-            if (port < 1024 || port > 65535 || dialog != null || running.get() != null) {
+            if (port < 1024 || port > 65535 || running.get() != null) {
                 changed("invalid");
                 return;
             }
-            model = "";
-            if ("key".equals(action)) {
-                dialog = AiDialog.pocket(activity, port, locale, token -> {
-                    dialog = null;
-                    if (token == null) changed("cancelled");
-                    else probe(port, token);
-                });
-                dialog.show();
-            } else if ("clear".equals(action)) {
+            if ("clear".equals(action)) {
+                model = "";
                 try {
-                    AiVault.clearPocket(context);
+                    PocketPairing.clear(context);
                     changed("cleared");
                 } catch (Exception e) { changed("error"); }
             } else if ("probe".equals(action)) {
-                probe(port, null);
+                model = "";
+                probe(port);
             } else changed("invalid");
         });
     }
@@ -93,7 +86,7 @@ final class DeviceAI {
         dispatch("window.tidePocket(" + quote(status) + ")");
     }
 
-    private void probe(int port, String supplied) {
+    private void probe(int port) {
         PocketPalClient client = new PocketPalClient();
         if (!running.compareAndSet(null, client)) {
             changed("busy");
@@ -102,12 +95,11 @@ final class DeviceAI {
         new Thread(() -> {
             String status = "error";
             try {
-                JSONObject cfg = AiVault.readPocket(context);
-                String token = supplied != null ? supplied :
-                        cfg != null && cfg.getInt("port") == port ? cfg.getString("token") : "";
-                String id = client.probe(port,token);
+                PocketPairing cfg = PocketPairing.read(context);
+                String id = client.probe(port, cfg.tokenFor(port));
                 if (closed) return;
-                AiVault.savePocket(context,port,token);
+                cfg.rememberPort(context, port);
+                connectedPort = port;
                 model = id;
                 status = "ready";
             } catch (PocketPalClient.Failure e) {
@@ -135,17 +127,17 @@ final class DeviceAI {
         new Thread(() -> {
             String status = "error", output = "";
             try {
-                JSONObject cfg = AiVault.readPocket(context);
-                if (cfg != null) {
-                    output = client.analyze(cfg.getInt("port"),cfg.getString("token"),expected,prompt);
-                    status = client.incomplete() ? "partial" : "ok";
-                }
+                PocketPairing cfg = PocketPairing.read(context);
+                int port = connectedPort;
+                if (cfg.port != port) throw new PocketPalClient.Failure("changed");
+                output = client.analyze(port, cfg.tokenFor(port), expected, prompt);
+                status = client.incomplete() ? "partial" : "ok";
             } catch (PocketPalClient.Failure e) {
                 status = e.status;
                 if ("network".equals(status) || "noModel".equals(status) || "changed".equals(status)
                         || "auth".equals(status)) model = "";
             } catch (Exception ignored) {
-                // Never fall back to the cloud.
+                // Keep pairing data out of logs.
             } finally {
                 running.compareAndSet(client,null);
                 result(id,status,output);
@@ -206,7 +198,6 @@ final class DeviceAI {
     void close() {
         stop();
         closed = true;
-        if (dialog != null) dialog.dismiss();
         main.removeCallbacksAndMessages(null);
     }
 }

@@ -98,9 +98,6 @@ globalThis.translations = {
     "La IA puede equivocarse. Comprueba los precios y las reglas vigentes por tu cuenta.",
     "KI kann sich irren. Prüfe die aktuellen Kurse und Regeln selbst."
   ],
-  "Watch only": ["様子見", "Solo observar", "Nur beobachten"],
-  "Hypothetical buy limit": ["仮の買い指値", "Precio límite de compra hipotético", "Hypothetisches Kauflimit"],
-  "Not submitted": ["未発注", "Orden no enviada", "Keine Order gesendet"],
   "Market changed. Reopen the event.": [
     "市場が変更されました。イベントを開き直してください。",
     "El mercado ha cambiado. Vuelve a abrir el evento.",

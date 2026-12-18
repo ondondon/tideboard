@@ -10,19 +10,19 @@ final class Routes {
         return url != null && url.matches("https://polymarket[.]com/event/[a-zA-Z0-9_-]{1,512}");
     }
 
-    // Account pages open outside the WebView. Never accept a redirect address from JavaScript.
-    static String account(String provider) {
-        if (provider == null) return null;
-        switch (provider) {
-            case "bridgeGuide": return "https://github.com/ondondon/tideboard/blob/v0.5.1/bridge/README.md";
-            case "openrouter": return "https://openrouter.ai/keys";
-            case "openai": return "https://platform.openai.com/api-keys";
-            case "anthropic": return "https://platform.claude.com/keys/api-keys";
-            case "hf": return "https://huggingface.co/settings/tokens";
-            case "gemini": return "https://aistudio.google.com/apikey";
-            case "deepseek": return "https://platform.deepseek.com/api_keys";
-            case "groq": return "https://console.groq.com/keys";
-            case "mistral": return "https://console.mistral.ai/api-keys";
+    static String assetType(String path) {
+        if (path == null) return null;
+        switch (path) {
+            case "/index.html": return "text/html";
+            case "/app.css": return "text/css";
+            case "/data.js":
+            case "/chart.js":
+            case "/translations.js":
+            case "/analyst.js":
+            case "/ai-strings.js":
+            case "/research.js":
+            case "/ai-view.js":
+            case "/app.js": return "text/javascript";
             default: return null;
         }
     }

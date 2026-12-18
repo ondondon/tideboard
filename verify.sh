@@ -2,7 +2,6 @@
 set -eu
 cd "$(dirname "$0")"
 node --test tests/*.test.js
-if [ "$(uname -s)" = Linux ]; then node --test bridge/bridge.test.js; fi
 mkdir -p build/tests
 # Android supplies org.json. The host tests use this pinned, test-only implementation.
 jar=${JSON_JAR:-build/tests/json-20240303.jar}
@@ -17,10 +16,11 @@ else
   echo "$hash  $jar" | shasum -a 256 -c -
 fi
 src=app/src/main/java/io/github/ondondon/tideboard
-javac -cp "$jar" -d build/tests "$src/Routes.java" "$src/AiProvider.java" "$src/AiTransport.java" \
+javac -cp "$jar" -d build/tests "$src/Routes.java" tests/RoutesTest.java \
   "$src/EvidenceSearch.java" "$src/EvidenceSources.java" tests/EvidenceTest.java \
-  "$src/PocketPalClient.java" tests/PocketPalClientTest.java "$src/ReaderPolicy.java" tests/ReaderPolicyTest.java "$src/RouterSession.java" tests/RoutesTest.java tests/AiProviderTest.java tests/RouterSessionTest.java
-for name in RoutesTest AiProviderTest RouterSessionTest EvidenceTest PocketPalClientTest ReaderPolicyTest; do
+  "$src/PocketPalClient.java" tests/PocketPalClientTest.java \
+  "$src/ReaderPolicy.java" tests/ReaderPolicyTest.java
+for name in RoutesTest EvidenceTest PocketPalClientTest ReaderPolicyTest; do
   java -cp "build/tests:$jar" "io.github.ondondon.tideboard.$name"
 done
 if [ "$#" -eq 0 ]; then set -- assembleDebug lintDebug; fi

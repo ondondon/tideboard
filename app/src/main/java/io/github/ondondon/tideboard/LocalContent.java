@@ -54,20 +54,8 @@ final class LocalContent extends WebViewClient {
         if (!HOST.equals(host)) return error(403);
         String path = uri.getEncodedPath();
         if ("/api".equals(path)) return proxy(uri.getQueryParameter("url"));
-        if (path == null || !path.matches("/[A-Za-z0-9_-]+[.](html|js|css|svg|png|webp|woff2)")) {
-            return error(404);
-        }
-        String mime;
-        switch (path.substring(path.lastIndexOf('.') + 1)) {
-            case "html": mime = "text/html"; break;
-            case "js": mime = "text/javascript"; break;
-            case "css": mime = "text/css"; break;
-            case "svg": mime = "image/svg+xml"; break;
-            case "png": mime = "image/png"; break;
-            case "webp": mime = "image/webp"; break;
-            case "woff2": mime = "font/woff2"; break;
-            default: return error(404);
-        }
+        String mime = Routes.assetType(path);
+        if (mime == null) return error(404);
         try {
             return response(mime, 200, assets.open(path.substring(1)));
         } catch (IOException e) {
@@ -89,7 +77,7 @@ final class LocalContent extends WebViewClient {
             http.setUseCaches(false);
             http.setInstanceFollowRedirects(false);
             http.setRequestProperty("Accept", "application/json");
-            http.setRequestProperty("User-Agent", "OddsBeamAI/0.5.1 (Android)");
+            http.setRequestProperty("User-Agent", "OddsBeamAI/0.6.0 (Android)");
             int status = http.getResponseCode();
             if (status >= 400 && status <= 599) return error(status);
             if (status != 200) return error(502);

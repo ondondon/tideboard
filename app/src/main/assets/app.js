@@ -144,7 +144,7 @@ function filters() {
     ${category==='weather'?`<div class="filters cities">${[['Hong Kong','香港'],['Tokyo','東京'],['London','倫敦'],['Seoul','首爾'],['New York','紐約']].map(([city,tc])=>`<button data-act="city" data-id="${city}" class="${query===city?'selected':''}"><span>${t(city,tc)}</span></button>`).join('')}</div>`:''}`;
 }
 function about() {
-  return `<div class="about"><h1>OddsBeam AI <small>v0.5.1</small></h1>
+  return `<div class="about"><h1>OddsBeam AI <small>v0.6.0</small></h1>
     <div class="subtitle">${t('AI-Powered Prediction Market Tools','AI 預測市場分析助手')}</div>
     ${aiSettings()}
     <div class="panel"><h2>${t('Independent market viewer','獨立開源睇盤工具')}</h2>
@@ -152,7 +152,7 @@ function about() {
     <p>${t('Read the original rules. Only trade on the official site if eligible and permitted where you are. You can lose your entire stake.','請閱讀結算原文。只可喺符合資格及當地規定時到官網交易，投入金額可能全數損失。')}</p></div>
     <div class="panel"><h2>${t('Privacy & AI','私隱同 AI')}</h2>
     <p>${t('No wallet, account, analytics or trading keys. Favorites and language stay on this device. Search and market requests go to Polymarket APIs. Images come from its image host.','毋須登入，唔收集錢包、交易密鑰或使用統計。語言同自選只存喺手機。搜尋及市場查詢會送到 Polymarket，圖片由佢哋嘅圖庫提供。')}</p>
-    <p>${aiText('overview')}</p><p>${aiText('consent')}</p></div>
+    <p>${aiText('overview')}</p><p>${aiText('localConsent')}</p></div>
     <p>MIT · github.com/ondondon/tideboard</p></div>`;
 }
 function shell() {

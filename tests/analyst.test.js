@@ -28,17 +28,16 @@ const example = {
 };
 
 function snapshot(prompt) {
-  return JSON.parse(prompt.split('\n').pop());
+  return JSON.parse(prompt);
 }
 
 test('prompt contains only selected public data and UTC timestamps', () => {
   const prompt = analyst.prompt(example);
-  assert.ok(prompt.includes('https://polymarket.com/event/sample-event'));
-  assert.match(prompt, /繁體中文/);
-  assert.match(prompt, /手續費/);
-  assert.doesNotMatch(prompt, /private-field|91199119/);
+  assert.ok(!prompt.includes(token));
+  assert.doesNotMatch(prompt, /private-field|91199119|https?:|wallet|sample-event|token|BUY_LIMIT|WATCH/);
   const data = snapshot(prompt);
-  assert.equal(data.token, token);
+  assert.deepEqual(Object.keys(data).sort(),
+    ['asOf','book','history','outcome','priceCents','question','rules']);
   assert.equal(data.outcome, 'No');
   assert.equal(data.priceCents, 68);
   assert.equal(data.asOf, '2023-11-14T22:13:20.000Z');
@@ -50,32 +49,21 @@ test('prompt contains only selected public data and UTC timestamps', () => {
   assert.equal(data.rules, example.market.description);
 });
 
-test('English prompt preserves missing values and includes two parseable templates', () => {
-  const prompt = analyst.prompt({ ...example, locale: 'en', book: null, points: null, asOf: null });
-  const data = snapshot(prompt);
+test('missing quotes and timestamps stay missing', () => {
+  const data = snapshot(analyst.prompt({ ...example, book: null, points: null, asOf: null }));
   assert.equal(data.history, null);
   assert.equal(data.book, null);
   assert.equal(data.asOf, null);
-  assert.match(prompt, /Never invent sources or fees/);
-  const examples = prompt.split('\n').filter(x => x.startsWith('{"token"'));
-  assert.deepEqual(examples.map(x => analyst.parse(x, token).action), ['WATCH', 'BUY_LIMIT']);
+  const partial = snapshot(analyst.prompt({ ...example, book: { asks: [{ price: 0.1, size: 0 }] } }));
+  assert.deepEqual(partial.book.bids, []);
+  assert.deepEqual(partial.book.asks, []);
 });
 
-test('all five localizations preserve the selected outcome, rules and action schema', () => {
-  const baseline = snapshot(analyst.prompt(example));
-  const phrases = {
-    'zh-HK': ['繁體中文', '手續費', '觀望', '官方活動原文'],
-    ja: ['日本語', '手数料', '様子見', '公式イベントページ'],
-    es: ['español', 'comisiones', 'esperar', 'Página oficial del evento'],
-    de: ['Deutsch', 'Gebühren', 'abwarten', 'Offizielle Seite des Ereignisses'],
-    en: ['English', 'fees', 'Default to WATCH', 'Official event']
-  };
-  for (const [locale, terms] of Object.entries(phrases)) {
-    const prompt = analyst.prompt({ ...example, locale });
-    for (const term of terms) assert.ok(prompt.includes(term));
-    assert.deepEqual(snapshot(prompt), baseline);
-    const examples = prompt.split('\n').filter(x => x.startsWith('{"token"'));
-    assert.deepEqual(examples.map(x => analyst.parse(x, token).action), ['WATCH', 'BUY_LIMIT']);
+test('outcome metadata and UI language never change the selected facts', () => {
+  const baseline = analyst.prompt(example);
+  const market = { ...example.market, outcomes: [null, { name: 'No', price: 0.68 }] };
+  for (const locale of ['zh-HK', 'ja', 'en', 'es', 'de']) {
+    assert.equal(analyst.prompt({ ...example, locale, market }), baseline);
   }
 });
 
@@ -101,30 +89,13 @@ test('invalid event or side cannot generate a prompt', () => {
   assert.throws(() => analyst.prompt({ ...example, side: '1' }));
 });
 
-test('parse handles strict watch, decimal limits, reordered keys and complete fences', () => {
-  const watch = { action: 'WATCH', token };
-  assert.deepEqual(analyst.parse(JSON.stringify(watch), token), watch);
-  const fence = String.fromCharCode(96).repeat(3);
-  for (const priceCents of [0.01, 42, 42.5, 99.99]) {
-    const order = { priceCents, token, action: 'BUY_LIMIT' };
-    for (const lang of ['json', 'JSON', '']) {
-      const body = fence + lang + '\r\n' + JSON.stringify(order, null, 2) + '\r\n' + fence;
-      assert.deepEqual(analyst.parse(body, token), order);
-    }
+test('snapshots expire after five minutes and reject invalid or future times', () => {
+  const snapshot = { asOf: example.asOf };
+  assert.equal(analyst.stale(snapshot, example.asOf + 300000), false);
+  assert.equal(analyst.stale(snapshot, example.asOf + 300001), true);
+  assert.equal(analyst.stale(snapshot, example.asOf - 1), true);
+  assert.equal(analyst.stale(snapshot, NaN), true);
+  for (const invalid of [null, {}, { asOf: NaN }, { asOf: '2026-01-01' }]) {
+    assert.equal(analyst.stale(invalid, example.asOf), true);
   }
-});
-
-test('parse rejects additional instructions, markup, target changes and precision loss', () => {
-  const watch = JSON.stringify({ token, action: 'WATCH' });
-  const buy = JSON.stringify({ token, action: 'BUY_LIMIT', priceCents: 42.5 });
-  for (const input of [
-    'Analysis\n' + watch, watch + '\n' + buy, '<b>' + watch + '</b>', 'https://example.com',
-    watch.replace(token, '1'), watch.replace('WATCH', 'SELL'), watch.replace('WATCH', 'BUY_LIMIT'),
-    watch.replace('WATCH', 'W\\u0041TCH'), watch.replace('{', '{"token":"wrong",'),
-    watch.replace('{', '{"amount":2,'), watch.replace('{', '{"__proto__":{},'),
-    buy.replace('BUY_LIMIT', 'WATCH'), buy.replace('{', '{"link":"https://example.com",'),
-    'null', '', null, '[]', '{}', JSON.stringify({ token: 5, action: 'WATCH' }),
-    ...['0', '-1', '100', '1e1', '0.0001', '42.500', '42.5000000000000001', 'null', 'true', '"1"']
-      .map(value => buy.replace('42.5', value))
-  ]) assert.throws(() => analyst.parse(input, token), String(input));
 });

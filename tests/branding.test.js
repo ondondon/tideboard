@@ -39,9 +39,14 @@ test('English and Traditional Chinese product subtitles are available', () => {
   }
 });
 
-test('local AI and API choices replace CLI setup', () => {
+test('no cloud setup, credential dialog or provider bridge is exposed', () => {
   const view = main('assets/ai-view.js');
-  assert.ok(view.includes('data-ai="local"') && view.includes('data-ai="api"'));
-  assert.doesNotMatch(view, /bridgeGuide|personalCLI|cliHint/);
-  assert.equal(globalThis.AILabels.device.length, 5);
+  const activity = main('java/io/github/ondondon/tideboard/MainActivity.java');
+  assert.match(view, /window\.Native\.runLocal\(/);
+  assert.match(view, /data-ai="probe"/);
+  assert.doesNotMatch(view, /data-ai="(?:api|pocketKey|account|setup)"|analysis-mode|TideAI\.|type="(?:url|password)"/);
+  assert.doesNotMatch(main('assets/index.html'), /ai-core/);
+  assert.doesNotMatch(activity+view, /aiConfigure|aiAccount|aiStatus|aiClear|aiRouterModel|aiCancelLogin|aiRun|OpenRouter/);
+  const interfaces=[...activity.matchAll(/@JavascriptInterface\s+public \w+ (\w+)\(/g)].map(m=>m[1]).sort();
+  assert.deepEqual(interfaces,['open','openPocket','openSource','pocketConnect','pocketStatus','removeOldModels','runLocal','searchSources','share','stopLocal']);
 });
