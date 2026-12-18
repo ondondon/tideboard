@@ -42,6 +42,26 @@ final class AiDialog {
 
     static AlertDialog create(Activity activity, AiProvider provider, String locale, Consumer<String> done) {
         String[] copy = labels(locale);
+        String model = provider.model.isEmpty() ? copy[2] : provider.model;
+        String description = String.join("\n", provider.endpoint, copy[1] + " · " + model, "", copy[3]);
+        return create(activity, copy, description, done);
+    }
+
+    static AlertDialog pocket(Activity activity, int port, String locale, Consumer<String> done) {
+        String[] copy = labels(locale);
+        copy[0] = "PocketPal · " + copy[4];
+        String note;
+        switch (locale == null ? "" : locale) {
+            case "zh-HK": note = "只輸入 PocketPal 本機專用金鑰。切勿輸入雲端 API 金鑰。"; break;
+            case "ja": note = "PocketPal 専用キーのみ入力してください。クラウドのキーは使用しないでください。"; break;
+            case "es": note = "Usa solo la clave local de PocketPal. No introduzcas claves de la nube."; break;
+            case "de": note = "Nur den lokalen PocketPal-Schlüssel verwenden. Keine Cloud-Schlüssel eingeben."; break;
+            default: note = "Only enter a dedicated PocketPal key. Never use a cloud API key here.";
+        }
+        return create(activity, copy, "127.0.0.1:" + port + "\n" + note, done);
+    }
+
+    private static AlertDialog create(Activity activity, String[] copy, String description, Consumer<String> done) {
         ScrollView scroll = new ScrollView(activity);
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -50,8 +70,6 @@ final class AiDialog {
         scroll.addView(content);
         TextView details = new TextView(activity);
         details.setTextDirection(View.TEXT_DIRECTION_LTR);
-        String model = provider.model.isEmpty() ? copy[2] : provider.model;
-        String description = String.join("\n", provider.endpoint, copy[1] + " · " + model, "", copy[3]);
         details.setText(description);
         details.setTextSize(16);
         content.addView(details);

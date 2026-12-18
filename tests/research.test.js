@@ -48,13 +48,13 @@ test('selected excerpts accompany a bounded cloud snapshot without changing the 
     assert.equal(JSON.parse(local.split('\n')[0]).sources.length,5);
   }
 });
-test('a local result cannot render generated text, invent a source or declare settlement',()=>{
-  for (const id of ['A1','B2','C3','D0','E5']) {
-    const result=r.focus(id,1);
-    assert.equal(globalThis.AILabels[result.key].length,5);
-    assert.ok(result.ref<=1);
+test('PocketPal receives a text review prompt without cloud commands or trading schema',()=>{
+  for(const l of ['en','zh-HK','ja','es','de']) {
+    const prompt=r.analysis(snapshot(l),l,[hko],true);
+    assert.match(prompt,/Review the selected outcome/);
+    assert.doesNotMatch(prompt,/BUY_LIMIT|https:|WATCH/);
+    assert.match(prompt,/Forecasts are not observed results/);
   }
-  for (const bad of ['A6','A1 BUY','Yes','20°C','<script>','A1\nYes','B-1']) assert.throws(()=>r.focus(bad,1));
 });
 test('HKO ranges require the chosen exact event date and the official source',()=>{
   assert.deepEqual(r.forecast([hko],slug),{day:'2026-12-19',low:'13',high:'19'});

@@ -10,25 +10,12 @@ android {
         applicationId 'io.github.ondondon.tideboard'
         minSdk 26
         targetSdk 34
-        versionCode 4
-        versionName '0.4.0'
+        versionCode 5
+        versionName '0.5.0'
     }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
-    }
-}
-
-// A second portable APK keeps the viewer and API options available on non-arm64 devices.
-if (!providers.gradleProperty('portable').isPresent()) {
-    android.sourceSets.main.assets.srcDir('../native/build/assets')
-    android.sourceSets.main.jniLibs.srcDir('../native/build/jniLibs')
-    tasks.named('preBuild').configure {
-        doFirst {
-            if (fileTree('../native/build/jniLibs/arm64-v8a').matching { include '*.so' }.isEmpty()) {
-                throw new GradleException("Build the engine with native/build.sh first or pass -Pportable.")
-            }
-        }
     }
 }

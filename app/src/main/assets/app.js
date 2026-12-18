@@ -144,7 +144,7 @@ function filters() {
     ${category==='weather'?`<div class="filters cities">${[['Hong Kong','香港'],['Tokyo','東京'],['London','倫敦'],['Seoul','首爾'],['New York','紐約']].map(([city,tc])=>`<button data-act="city" data-id="${city}" class="${query===city?'selected':''}"><span>${t(city,tc)}</span></button>`).join('')}</div>`:''}`;
 }
 function about() {
-  return `<div class="about"><h1>OddsBeam AI <small>v0.4.0</small></h1>
+  return `<div class="about"><h1>OddsBeam AI <small>v0.5.0</small></h1>
     <div class="subtitle">${t('AI-Powered Prediction Market Tools','AI 預測市場分析助手')}</div>
     ${aiSettings()}
     <div class="panel"><h2>${t('Independent market viewer','獨立開源睇盤工具')}</h2>
@@ -242,6 +242,7 @@ function renderDetail() {
     <div class="row">${thumb(e)}<div class="grow"><small>${t('Fetched ','讀取於 ')}${stamp(time)} · ${t('Ends','結束')} ${endDate(e.endDate,true)}</small>
     <div class="${market.acceptingOrders?'mint':'dim'}">${market.acceptingOrders?t('Accepting orders','接受落單'):t('Orders unavailable','暫不接受落單')}</div></div></div>
     <h1>${esc(e.title)}</h1>
+    <button class="row account" data-act="reader">${icon('explore')}${aiText('reader')}</button>
     <div class="stats"><div><small>${t('24h vol','24h 成交')}</small><b>${money(e.volume24h)}</b></div>
     <div><small>${t('Liquidity','流動性')}</small><b>${money(e.liquidity)}</b></div></div>
     ${select}${market.question!==e.title?`<p class="dim">${esc(market.question)}</p>`:''}
@@ -370,6 +371,7 @@ document.addEventListener('click',e=>{
     case 'side': side=Number(id); renderDetail(); break;
     case 'ai': renderAI(); break;
     case 'share': window.Native.share(link()); break;
+    case 'reader': window.Native.openSource(link(),locale()); break;
     case 'open': window.Native.open(link()); break;
   }
 });

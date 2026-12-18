@@ -33,7 +33,7 @@ public final class MainActivity extends Activity {
 
         web.setWebViewClient(new LocalContent(getAssets()));
         ai = new AiController(this, web);
-        device = new DeviceAI(web);
+        device = new DeviceAI(this, web);
         web.addJavascriptInterface(new Links(), "Native");
         setContentView(web);
         web.loadUrl(LocalContent.HOME);
@@ -93,17 +93,31 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String modelStatus(boolean large) { return device.status(large); }
+        public String pocketStatus() { return device.status(); }
 
         @JavascriptInterface
-        public void modelManage(String action, boolean large) { device.manage(action, large); }
+        public boolean removeOldModels() { return device.removeOld(); }
+
+        @JavascriptInterface
+        public void openPocket() {
+            Intent intent = getPackageManager().getLaunchIntentForPackage("com.pocketpalai");
+            if (intent == null) {
+                intent = new Intent(Intent.ACTION_VIEW, Uri.parse(
+                        "https://github.com/a-ghorbani/pocketpal-ai/releases/latest"))
+                        .addCategory(Intent.CATEGORY_BROWSABLE);
+            }
+            launch(intent);
+        }
+
+        @JavascriptInterface
+        public void pocketConnect(int port, String action, String locale) { device.configure(port, action, locale); }
 
         @JavascriptInterface
         public void stopLocal() { device.stop(); }
 
         @JavascriptInterface
-        public void runLocal(String id, String eventUrl, String prompt, boolean large) {
-            device.run(id, eventUrl, prompt, large);
+        public void runLocal(String id, String eventUrl, String prompt, String model) {
+            device.run(id, eventUrl, prompt, model);
         }
 
         @JavascriptInterface
@@ -112,10 +126,9 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void openSource(String url) {
-            if (device.mayOpen(url)) {
-                launch(new Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                        .addCategory(Intent.CATEGORY_BROWSABLE));
+        public void openSource(String url, String locale) {
+            if (device.mayOpen(url) || Routes.eventLink(url)) {
+                launch(ReaderActivity.intent(MainActivity.this, url, locale));
             }
         }
 

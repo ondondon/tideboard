@@ -19,8 +19,8 @@ fi
 src=app/src/main/java/io/github/ondondon/tideboard
 javac -cp "$jar" -d build/tests "$src/Routes.java" "$src/AiProvider.java" "$src/AiTransport.java" \
   "$src/EvidenceSearch.java" "$src/EvidenceSources.java" tests/EvidenceTest.java \
-  "$src/ModelStore.java" tests/ModelStoreTest.java "$src/RouterSession.java" tests/RoutesTest.java tests/AiProviderTest.java tests/RouterSessionTest.java
-for name in RoutesTest AiProviderTest RouterSessionTest EvidenceTest ModelStoreTest; do
+  "$src/PocketPalClient.java" tests/PocketPalClientTest.java "$src/ReaderPolicy.java" tests/ReaderPolicyTest.java "$src/RouterSession.java" tests/RoutesTest.java tests/AiProviderTest.java tests/RouterSessionTest.java
+for name in RoutesTest AiProviderTest RouterSessionTest EvidenceTest PocketPalClientTest ReaderPolicyTest; do
   java -cp "build/tests:$jar" "io.github.ondondon.tideboard.$name"
 done
 if [ "$#" -eq 0 ]; then set -- assembleDebug lintDebug; fi

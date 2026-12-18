@@ -1,6 +1,7 @@
 package io.github.ondondon.tideboard;
 
-import android.app.ActivityManager;
+import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
@@ -8,76 +9,153 @@ import android.webkit.WebView;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+
+import java.io.File;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
-/** Device inference never has an API credential or a remote fallback. */
+/** Phone-only PocketPal access, completely separate from remote service credentials. */
 final class DeviceAI {
-    private static final Object LOCK = new Object();
-    private static volatile String state = "idle";
-    private static volatile int progress;
-    private static volatile boolean cancel;
     private static final AtomicBoolean searching = new AtomicBoolean();
-    private final ModelStore small, big;
-    private static Object owner;
-    private final Object identity = new Object();
-    private static volatile boolean interrupted;
     private final WebView web;
+    private final Activity activity;
+    private final Context context;
     private final Handler main = new Handler(Looper.getMainLooper());
+    private final AtomicReference<PocketPalClient> running = new AtomicReference<>();
     private volatile Set<String> links = new HashSet<>();
+    private volatile String model = "";
     private volatile boolean closed;
+    private AlertDialog dialog;
 
-    DeviceAI(WebView web) {
+    DeviceAI(Activity activity, WebView web) {
         this.web = web;
-        small = new ModelStore(web.getContext().getNoBackupFilesDir());
-        big = new ModelStore(web.getContext().getNoBackupFilesDir(), true);
+        this.activity = activity;
+        context = activity.getApplicationContext();
     }
 
-    String status(boolean large) {
-        ModelStore store = large ? big : small;
-        synchronized (LOCK) {
-            if (!LocalEngine.available()) return "unsupported";
-            if (state.equals("downloading")) return "download:" + progress;
-            if (state.equals("running")) return state;
-            return store.ready() ? "ready" : state;
+    // Preserve v0.4 downloads on upgrade. Removal is explicit, limited to the four old paths.
+    private boolean legacy(boolean remove) {
+        boolean present = false;
+        for (String digest : new String[]{
+                "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+                "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e"}) {
+            for (String suffix : new String[]{".gguf",".partial"}) {
+                File f = new File(context.getNoBackupFilesDir(),digest+suffix);
+                if (f.isFile() && (!remove || !f.delete())) present = true;
+            }
+        }
+        return present;
+    }
+
+    boolean removeOld() { return !legacy(true); }
+
+    String status() {
+        try {
+            JSONObject cfg = AiVault.readPocket(context);
+            return new JSONObject().put("model",model).put("legacy",legacy(false))
+                    .put("installed",context.getPackageManager().getLaunchIntentForPackage("com.pocketpalai") != null)
+                    .put("port",cfg == null ? 8080 : cfg.getInt("port"))
+                    .put("locked",cfg != null && !cfg.getString("token").isEmpty()).toString();
+        } catch (Exception e) {
+            return "{}";
         }
     }
 
-    void manage(String action, boolean large) {
-        ModelStore store = large ? big : small;
-        synchronized (LOCK) {
-            if (closed || !LocalEngine.available()) return;
-            if ("cancel".equals(action) && state.equals("downloading")) {
-                cancel = true;
+    void configure(int port, String action, String locale) {
+        main.post(() -> {
+            if (closed || activity.isFinishing() || activity.isDestroyed()) return;
+            if (port < 1024 || port > 65535 || dialog != null || running.get() != null) {
+                changed("invalid");
                 return;
             }
-            if (state.equals("running") || state.equals("downloading")) return;
-            if ("delete".equals(action)) {
-                state = store.remove() ? "idle" : "failed";
-            } else if ("download".equals(action) && !store.ready()) {
-                if (store.file().getParentFile().getUsableSpace() < store.size() + (64L << 20)) {
-                    state = "storage";
-                    return;
-                }
-                progress = 0;
-                cancel = false;
-                state = "downloading";
-                // Rotation can recreate the Activity. Never hold it while transferring a model.
-                startDownload(store);
-            }
-        }
+            model = "";
+            if ("key".equals(action)) {
+                dialog = AiDialog.pocket(activity, port, locale, token -> {
+                    dialog = null;
+                    if (token == null) changed("cancelled");
+                    else probe(port, token);
+                });
+                dialog.show();
+            } else if ("clear".equals(action)) {
+                try {
+                    AiVault.clearPocket(context);
+                    changed("cleared");
+                } catch (Exception e) { changed("error"); }
+            } else if ("probe".equals(action)) {
+                probe(port, null);
+            } else changed("invalid");
+        });
     }
 
-    private static void startDownload(ModelStore store) {
+    private void changed(String status) {
+        dispatch("window.tidePocket(" + quote(status) + ")");
+    }
+
+    private void probe(int port, String supplied) {
+        PocketPalClient client = new PocketPalClient();
+        if (!running.compareAndSet(null, client)) {
+            changed("busy");
+            return;
+        }
         new Thread(() -> {
+            String status = "error";
             try {
-                store.download(p -> progress = p, () -> cancel);
-                state = "idle";
-            } catch (Exception e) {
-                state = cancel ? "idle" : "failed";
+                JSONObject cfg = AiVault.readPocket(context);
+                String token = supplied != null ? supplied :
+                        cfg != null && cfg.getInt("port") == port ? cfg.getString("token") : "";
+                String id = client.probe(port,token);
+                if (closed) return;
+                AiVault.savePocket(context,port,token);
+                model = id;
+                status = "ready";
+            } catch (PocketPalClient.Failure e) {
+                status = e.status;
+            } catch (Exception ignored) {
+                // No token or response logging.
+            } finally {
+                running.compareAndSet(client, null);
+                changed(status);
             }
-        }, "ModelDownload").start();
+        }, "PocketPalProbe").start();
+    }
+
+    void run(String id, String url, String prompt, String expected) {
+        if (closed || id == null || !id.matches("[0-9a-f]{24}")) return;
+        if (!Routes.eventLink(url) || model.isEmpty() || !model.equals(expected)) {
+            result(id,"changed","");
+            return;
+        }
+        PocketPalClient client = new PocketPalClient();
+        if (!running.compareAndSet(null,client)) {
+            result(id,"busy","");
+            return;
+        }
+        new Thread(() -> {
+            String status = "error", output = "";
+            try {
+                JSONObject cfg = AiVault.readPocket(context);
+                if (cfg != null) {
+                    output = client.analyze(cfg.getInt("port"),cfg.getString("token"),expected,prompt);
+                    status = "ok";
+                }
+            } catch (PocketPalClient.Failure e) {
+                status = e.status;
+                if ("network".equals(status) || "noModel".equals(status) || "changed".equals(status)
+                        || "auth".equals(status)) model = "";
+            } catch (Exception ignored) {
+                // Never fall back to the cloud.
+            } finally {
+                running.compareAndSet(client,null);
+                result(id,status,output);
+            }
+        }, "PocketPalAnalysis").start();
+    }
+
+    void stop() {
+        PocketPalClient client = running.get();
+        if (client != null) new Thread(client::cancel, "StopPocketPal").start();
     }
 
     private static String quote(String text) {
@@ -92,46 +170,6 @@ final class DeviceAI {
 
     private void result(String id, String status, String message) {
         dispatch("window.tideAIResult(" + quote(id) + "," + quote(status) + "," + quote(message) + ")");
-    }
-
-    void run(String id, String url, String prompt, boolean large) {
-        ModelStore store = large ? big : small;
-        if (closed || id == null || !id.matches("[0-9a-f]{24}")) return;
-        if (!Routes.eventLink(url) || prompt == null || prompt.isEmpty() || prompt.length() > 4000) {
-            result(id, "invalid", "");
-            return;
-        }
-        synchronized (LOCK) {
-            if (!status(large).equals("ready")) {
-                result(id, "busy", "");
-                return;
-            }
-            ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
-            ((ActivityManager) web.getContext().getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(info);
-            if (info.lowMemory || info.availMem < ((large ? 1650L : 900L) << 20)) {
-                result(id, "memory", "");
-                return;
-            }
-            owner = identity;
-            interrupted = false;
-            state = "running";
-        }
-        new Thread(() -> {
-            String output = "";
-            try {
-                String path = store.verifiedFile().getAbsolutePath();
-                String text = interrupted ? "" : LocalEngine.generate(path, prompt);
-                if (text != null && text.length() <= 8192) output = text.trim();
-            } catch (Exception | LinkageError | OutOfMemoryError ignored) {
-                // Do not log model text or send it elsewhere on failure.
-            } finally {
-                synchronized (LOCK) {
-                    owner = null;
-                    state = "idle";
-                }
-            }
-            result(id, output.isEmpty() ? "localError" : "ok", output);
-        }, "OnDeviceAI").start();
     }
 
     void search(String id, String query, String lang) {
@@ -165,17 +203,10 @@ final class DeviceAI {
         return !closed && links.contains(url) && EvidenceSearch.isSourceLink(url);
     }
 
-    void stop() {
-        synchronized (LOCK) {
-            if (owner != identity) return;
-            interrupted = true;
-            LocalEngine.cancel();
-        }
-    }
-
     void close() {
         stop();
         closed = true;
+        if (dialog != null) dialog.dismiss();
         main.removeCallbacksAndMessages(null);
     }
 }

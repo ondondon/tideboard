@@ -189,3 +189,6 @@ button.account svg{width:16px}
 #connection,#sources{scroll-margin-top:76px}
 #runPanel .primary{height:auto;min-height:50px;padding:10px 12px}
 .advice .fact{font-size:14px;line-height:1.45;color:#c1d5eb;margin:10px 0}.advice small{display:block;margin-top:12px}
+#pocketResult{color:var(--mint);padding:8px 0 0;overflow-wrap:anywhere}
+.modelBox .primary{min-height:47px;height:auto;padding:9px}
+button[data-act=reader]{margin:-6px 0 9px}

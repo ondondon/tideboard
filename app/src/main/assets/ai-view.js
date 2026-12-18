@@ -4,61 +4,72 @@
 const aiText = key => AILabels[key][['en','zh-HK','ja','es','de'].indexOf(locale())];
 const providerName = id => TideAI.providers[id].name || aiText('compatible');
 let detailScroll=0, snapshot=null, inflight=null, expiryTimer=null;
-let configPending=false, modelTimer, selectedMode=null, searchJob=null, evidence=[];
+let configPending=false, selectedMode=null, searchJob=null, evidence=[];
 
 function aiStatus() {
   try { return TideAI.restore(JSON.parse(window.Native.aiStatus())); }
   catch { return null; }
 }
-const largeModel=()=>read('local-size','small')==='large';
-const modelName=()=>largeModel()?'1.5B':'0.5B';
-function modelState() {
-  try { return window.Native.modelStatus(largeModel()); } catch { return 'unsupported'; }
+function pocketStatus(){
+  try {return JSON.parse(window.Native.pocketStatus());}
+  catch {return {};}
 }
+function modelState() { return pocketStatus().model?'ready':'idle'; }
 function activeMode(cfg) {
-  if (selectedMode) return selectedMode;
-  const mode=read('analysis-mode',null);
+  const mode=selectedMode||read('analysis-mode',null);
   if(mode==='local'||mode==='api') return mode;
-  return cfg||modelState()==='unsupported'?'api':'local';
+  return cfg?'api':'local';
 }
 const localMode=()=>$('#connection')?.dataset.mode==='local';
 function requestId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(12)), x=>x.toString(16).padStart(2,'0')).join('');
 }
-
-function modelFields(state) {
-  const downloading=state.startsWith('download:');
-  const ready=state==='ready';
-  const p=Number(state.split(':')[1])||0;
-  if (state==='unsupported') return `<p class="dim">${aiText('unsupported')}</p>`;
+function pocketFields() {
+  const cfg=pocketStatus();
   return `<div class="modelBox">
-    <label>${aiText('modelChoice')}<select id="modelSize" ${downloading||state==='running'?'disabled':''}>
-    <option value="small" ${largeModel()?'':'selected'}>Qwen2.5 · 0.5B · 491 MB</option>
-    <option value="large" ${largeModel()?'selected':''}>Qwen2.5 · 1.5B · 1.12 GB</option>
-    </select></label>
-    <p>${aiText('localHint')}</p>
-    ${ready?`<div class="between"><span class="mint">✓ ${aiText('ready')}</span><span id="deleteModel"><button class="neg" data-ai="delete">${aiText('delete')}</button></span></div>`:
-      downloading?`<progress max="100" value="${p}"></progress><div class="between"><span>${p}%</span><button data-ai="stopDownload">${aiText('cancel')}</button></div>`:
-      state==='running'?`<p>${aiText('localLoading')}</p>`:
-      `${['failed','storage'].includes(state)?`<p class="neg">${aiText(state)}</p>`:''}
-      <small>${aiText(largeModel()?'largeSpace':'space')}</small>
-      <button class="primary" data-ai="download">${aiText('download')}</button>`}
-    </div>`;
+    <p class="providerHelp">${aiText('localHint')}</p>
+    <button class="row account" data-ai="pocketOpen">${icon('external')}${aiText(cfg.installed?'pocketOpen':'pocketGet')}</button>
+    <div class="endpoint">127.0.0.1:${cfg.port||8080} · ${aiText(cfg.locked?'protected':'phoneOnly')}</div>
+    <button class="primary" data-ai="probe">${aiText('probe')}</button>
+    <div id="pocketResult" role="status">${cfg.model?'✓ '+esc(cfg.model):''}</div>
+    <details><summary>${aiText('advanced')}</summary>
+      <label>${aiText('port')}<input id="port" type="number" inputmode="numeric" min="1024" max="65535" value="${cfg.port||8080}"></label>
+      <small>${aiText('keyNote')}</small>
+      <button class="ai" data-ai="pocketKey">${aiText('pocketKey')}</button>
+      ${cfg.locked?`<button class="neg" data-ai="forget">${aiText('disconnect')}</button>`:''}
+    </details>
+    ${cfg.legacy?`<div id="deleteModel"><button class="neg" data-ai="delete">${aiText('oldModels')}</button></div>`:''}
+  </div>`;
 }
-
-function watchModel(state) {
-  clearTimeout(modelTimer);
-  if(!state.startsWith('download:') && state!=='running') return;
-  modelTimer=setTimeout(()=>{
-    if (!localMode()||inflight) return;
-    const next=modelState();
-    if(state!==next) {
-      $('#modelFields').innerHTML=modelFields(next);
-      refreshRunButton();
-    }
-    watchModel(next);
-  },600);
+function probePocket(action) {
+  const port=Number($('#port').value);
+  if(!Number.isInteger(port)||port<1024||port>65535) {
+    $('#pocketResult').textContent=aiText('badPort');return;
+  }
+  if(!window.Native?.pocketConnect) { toast(aiText('unavailable'));return; }
+  configPending=true;
+  $('#pocketResult').innerHTML=busy();
+  $('#connection').inert=true;
+  try {window.Native.pocketConnect(port,action,locale());}
+  catch {window.tidePocket('error');}
 }
+function pocketError(status) {
+  const messages={network:'pocketOffline',noModel:'noModel',auth:'pocketAuth',changed:'changed',timeout:'pocketTimeout',busy:'busy',invalid:'badPort'};
+  return aiText(messages[status]||'localError');
+}
+window.tidePocket=status=>{
+  configPending=false;
+  if(!localMode()) return;
+  $('#connection').inert=false;
+  const attempted=$('#port')?.value;
+  updateConnection(true);
+  if(status!=='ready'&&status!=='cleared'&&attempted&&$('#port').value!==attempted) {
+    $('#port').value=attempted;
+    $('#port').closest('details').open=true;
+  }
+  if(status==='cleared') toast(aiText('cleared'));
+  else if(status!=='ready'&&status!=='cancelled') $('#pocketResult').textContent=pocketError(status);
+};
 
 function fields(kind,savedConfig) {
   const fixed=TideAI.providers[kind].fixed;
@@ -95,15 +106,14 @@ function aiSettings(expand=false) {
   const cfg=aiStatus(), state=modelState();
   const local=activeMode(cfg)==='local';
   const configured=local?state==='ready':!!cfg;
-  const name=local?'Qwen2.5 · '+modelName():cfg?providerName(cfg.kind):'';
-  if(local) watchModel(state); else clearTimeout(modelTimer);
+  const name=local?'PocketPal · '+pocketStatus().model:cfg?providerName(cfg.kind):'';
   return `<section class="panel connection" id="connection" data-mode="${local?'local':'api'}">
     <div class="modeSwitch">
       <button data-ai="local" aria-pressed="${local}">${aiText('device')}</button>
       <button data-ai="api" aria-pressed="${!local}">${aiText('key')}</button>
     </div>
     <details ${expand||!configured?'open':''}><summary>${configured?esc(name):aiText(local?'deviceSetup':'setup')}</summary>
-      <div class="settingsBody">${local?`<div id="modelFields">${modelFields(state)}</div>`:cloudFields(cfg)}</div>
+      <div class="settingsBody">${local?`<div id="modelFields">${pocketFields()}</div>`:cloudFields(cfg)}</div>
     </details></section>`;
 }
 function chooseMode(mode) {
@@ -166,10 +176,10 @@ function localReview(text) {
     meta.push(aiText('spread')+' · '+fmt(ask-bid)+'¢');
   if(data.history) meta.push(interval+' · '+fmt(data.history.lowCents)+'¢ – '+fmt(data.history.highCents)+'¢');
   if(prediction) meta.push(aiText('hkoForecast')+' · '+prediction.day+' · '+prediction.low+'°C – '+prediction.high+'°C');
-  const {key,ref}=Research.focus(text,rows.length);
-  if(ref) meta.push(aiText('checkRef')+' ['+ref+'] · '+rows[ref-1].title);
-  return `<section class="panel advice"><h2>${aiText('device')} · Qwen2.5 ${modelName()}</h2>
-    <p>${aiText(key)}</p>${meta.map(line=>`<p class="fact">${esc(line)}</p>`).join('')}
+
+
+  return `<section class="panel advice"><h2>PocketPal · ${esc(pocketStatus().model)}</h2>
+    <p>${esc(text)}</p>${meta.map(line=>`<p class="fact">${esc(line)}</p>`).join('')}
     <small>${aiText('caution')}</small></section>`;
 }
 
@@ -323,7 +333,7 @@ function refreshRunButton(again=false) {
     run.innerHTML=`<button class="secondary more" data-ai="refresh">${aiText('refresh')}</button>`;
     return;
   }
-  const target=local?'Qwen2.5 · '+modelName():providerName(cfg.kind);
+  const target=local?'PocketPal':providerName(cfg.kind);
   run.innerHTML=`<small>${aiText(local?'localConsent':'consent')}</small>
     <button class="primary" data-ai="run">${icon('spark')} ${aiText(again?'again':'run')} · ${esc(target)}</button>`;
 }
@@ -343,27 +353,24 @@ function beginAnalysis() {
   $('#analysis').innerHTML=`<div class="panel">${busy()}<small>${aiText(local?'localLoading':'loading')}</small>
     ${local?`<button class="neg" data-ai="stop">${aiText('cancel')}</button>`:''}</div>`;
   try {
-    if (local) window.Native.runLocal(id,link(),prompt,largeModel());
+    if (local) window.Native.runLocal(id,link(),prompt,pocketStatus().model);
     else window.Native.aiRun(id,link(),prompt);
   } catch { window.tideAIResult(id,'error',''); }
-}
-
-function manageModel(action) {
-  window.Native?.modelManage?.(action,largeModel());
-  updateConnection(true);
 }
 
 function handleDeviceAction(button) {
   switch(button.dataset.ai) {
     case 'local': case 'api': chooseMode(button.dataset.ai); break;
-    case 'download': manageModel('download'); break;
-    case 'stopDownload': manageModel('cancel'); break;
+    case 'probe': probePocket('probe'); break;
+    case 'pocketKey': probePocket('key'); break;
+    case 'pocketOpen': window.Native?.openPocket?.(); break;
+    case 'forget': probePocket('clear'); break;
     case 'delete':
       $('#deleteModel').innerHTML=`<button data-ai="cancel">${aiText('cancel')}</button> · <button class="neg" data-ai="deleteConfirmed">${aiText('confirm')}</button>`;
       break;
-    case 'deleteConfirmed': manageModel('delete'); break;
+    case 'deleteConfirmed': if(!window.Native.removeOldModels()) toast(aiText('error')); updateConnection(true); break;
     case 'search': findEvidence(); break;
-    case 'source': window.Native?.openSource?.(evidence[Number(button.dataset.index)].url); break;
+    case 'source': window.Native?.openSource?.(evidence[Number(button.dataset.index)].url,locale()); break;
   }
 }
 
@@ -393,7 +400,10 @@ window.tideAIResult=(id,status,text)=>{
     if(status==='ok'&&text&& !TideAI.stale(snapshot)) {
       try {panel.innerHTML=localReview(text);}
       catch {panel.textContent=aiText('localError');}
-    } else panel.textContent=aiText(status==='memory'?'memory':status==='busy'?'busy':status==='ok'?'stale':'localError');
+    } else {
+      if(modelState()!=='ready') $('#connection').outerHTML=aiSettings(true);
+      panel.textContent=status==='ok'?aiText('stale'):pocketError(status);
+    }
   } else if(status!=='ok') {
     const safe=['auth','busy','timeout','network','invalid','rate'].includes(status)?status:'error';
     panel.textContent=aiText(safe);
@@ -416,10 +426,6 @@ window.tideAIResult=(id,status,text)=>{
 };
 
 document.addEventListener('change',e=>{
-  if(e.target.id==='modelSize') {
-    save('local-size',e.target.value);
-    updateConnection(true);
-  }
   if(e.target.hasAttribute('data-ref')) {
     $('#analysis').textContent='';
     refreshRunButton();

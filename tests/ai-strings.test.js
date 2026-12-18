@@ -10,7 +10,7 @@ const required = [
   'continue', 'disconnect', 'confirm', 'cancel', 'setup', 'configured', 'cleared', 'invalidConfig',
   'unavailable', 'run', 'again', 'loading', 'preview', 'consent', 'overview', 'auth', 'busy',
   'timeout', 'network', 'invalid', 'rate', 'error', 'mismatch', 'advice', 'snapshot', 'stale',
-  'refresh', 'incomplete', 'replace', 'hfHint', 'web', 'localConsent', 'device', 'download', 'keyEntry'
+  'refresh', 'incomplete', 'replace', 'hfHint', 'web', 'localConsent', 'device', 'pocketOpen','reader','keyEntry'
 ];
 
 test('AI setup, analysis, and error messages are present in all five languages', () => {
@@ -29,9 +29,9 @@ test('AI setup, analysis, and error messages are present in all five languages',
 test('mobile setup offers local inference and preconfigured keys', () => {
   const { localHint, endpoint, overview, keyEntry } = globalThis.AILabels;
   locales.forEach((locale, index) => {
-    assert.match(localHint[index], /1[.,]5B/, locale);
+    assert.match(localHint[index], /PocketPal/, locale);
     assert.match(endpoint[index], /HTTPS/, locale);
-    assert.match(overview[index], /Qwen/, locale);
+    assert.match(overview[index], /PocketPal/, locale);
     assert.match(keyEntry[index], /API/, locale);
   });
 });
