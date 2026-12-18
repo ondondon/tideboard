@@ -1,18 +1,18 @@
 # Tideboard 🌊
 
-An independent Android viewer for public **Polymarket** events. Find a market, inspect both sides of the book and take a question to an AI app you choose.
+An independent Android viewer for public **Polymarket** events. Find a market, inspect both sides of the book and get an optional AI review inside Tideboard.
 
-[Download the signed APK](https://github.com/ondondon/tideboard/releases/download/v0.1.0/Tideboard-0.1.0.apk) · [Release notes and checksums](https://github.com/ondondon/tideboard/releases) · [繁體中文](#繁體中文)
+[Download the signed APK](https://github.com/ondondon/tideboard/releases/download/v0.2.0/Tideboard-0.2.0.apk) · [Release notes and checksums](https://github.com/ondondon/tideboard/releases) · [繁體中文](#繁體中文)
 
 English · 繁體中文 · 日本語 · Español · Deutsch
 
 <p>
   <img src="docs/markets.png" width="30%" alt="A Traditional Chinese weather search with a starred event">
   <img src="docs/history.png" width="30%" alt="Price history and five levels of bids and asks">
-  <img src="docs/review.png" width="30%" alt="Preview a public snapshot before sharing">
+  <img src="docs/review.png" width="30%" alt="Preview a market snapshot and request an analysis">
 </p>
 
-*Browser previews of the bundled interface using public data on 18 December 2026. Prices are historical snapshots. Dates and times use the device time zone.*
+*Mobile-size browser previews with real public data from 18 December 2026. AI account connections and responses are simulated. Prices are historical snapshots. Dates and times use the device time zone.*
 
 ## Explore
 
@@ -21,15 +21,38 @@ English · 繁體中文 · 日本語 · Español · Deutsch
 - Choose a market and outcome. Drag across a day, week, month or the available history. Compare up to five price levels on each side and read the original resolution rules.
 - Share a clean event link or open the international event page. Choose the market and outcome again on the official site. No order or price is passed along.
 
-Tideboard is independent of Polymarket. It has no wallet, authentication, order submission, affiliate code or analytics SDK. Eligibility, access and fees depend on the destination. Check [platform restrictions](https://docs.polymarket.com/api-reference/geoblock) and local requirements. Prices can be delayed and you can lose the entire stake.
+Tideboard is independent of Polymarket. It has no wallet, Polymarket sign-in, order submission, affiliate tracking or analytics SDK. Eligibility, access and fees depend on the destination. Check [platform restrictions](https://docs.polymarket.com/api-reference/geoblock) and local requirements. Prices can be delayed and you can lose the entire stake.
 
-## Optional AI review
+## Get an AI review
 
-1. Select an outcome, wait for the chart and order book to load and tap **Analyze with AI**.
-2. Inspect the exact text. **Choose AI app** opens the Android share sheet. You can also select and copy the preview manually if your preferred AI client does not handle shared text. Check its privacy policy and costs.
-3. Read the response critically. Paste only its final JSON line into **Check a suggestion**. The app checks the selected outcome token and accepts only a watch suggestion or a hypothetical buy limit in US cents. It never executes a suggestion.
+Open **About → Connect AI**, or open a market and choose **Analyze with AI**. One connection is saved at a time. No developer key is bundled with the APK.
 
-The prompt includes public market text, a link, an outcome identifier, available prices, timestamps, a chart summary and a bounded excerpt of the resolution rules. Missing data is marked null. AI can misinterpret the rules or follow misleading market text. The format check cannot validate evidence, freshness, market ticks, fees or profitability.
+<p>
+  <img src="docs/setup.png" width="31%" alt="OpenRouter setup with model shortcuts">
+  <img src="docs/advice.png" width="31%" alt="A simulated watch suggestion displayed inside Tideboard">
+</p>
+
+### Sign in with OpenRouter
+
+Choose **OpenRouter → Sign in with OpenRouter**. Review the destination and spending limits on the official page, authorize in your browser and return to Tideboard. The [PKCE flow](https://openrouter.ai/docs/guides/overview/auth/oauth) uses a random port on the phone's loopback interface for up to five minutes. The browser may show a 127.0.0.1 address. No separate app registration is needed. If the app restarts or the browser blocks the callback, retry from the app.
+
+The initial choice is [openrouter/free](https://openrouter.ai/openrouter/free), which chooses from available free models. Rate limits and availability vary. Model shortcuts are examples. Enter another supported model ID or select a shortcut and tap **Save model** to switch without signing in again. Other models can spend credits. Removing a connection clears the local copy. Revoke unused grants at [OpenRouter Keys](https://openrouter.ai/keys).
+
+### Other connections
+
+- **API keys** — OpenAI Responses, Anthropic Messages, Google Gemini, DeepSeek, Groq and Mistral. Sign in to the provider's official dashboard to manage keys. Enter the model ID, then enter a dedicated API key in the Android dialog. These connections require API access even if you already pay for a consumer chat subscription.
+- **Compatible API** — enter a trusted HTTPS Chat Completions endpoint and model ID. A bare host defaults to `/v1/chat/completions`. The destination receives the bearer key you enter. No redirects are followed.
+- **Claude Code CLI or Codex CLI** — run the optional [personal Linux bridge](bridge/README.md) on your own computer or VPS. Enter its HTTPS URL ending in `/v1/analyze` and the private connection token. Claude Code uses an Anthropic API key. Codex supports an API key or a dedicated device login on the host. No shared bridge is supplied.
+
+Prefer a personal backend with restricted credentials for high-value accounts. [OpenAI recommends keeping API keys off mobile clients](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety). Device encryption reduces exposure at rest. It cannot protect an unlocked compromised device. Never use a shared production key, wallet secret or account password. Use usage limits and revoke unused credentials.
+
+### Analyze
+
+Choose an outcome. Check the refreshed snapshot and expand **Preview data to be sent**. Only **Analyze now** or **Analyze again** sends an inference request. It may cost money. The selected provider or bridge receives public market text, the event URL, an outcome token, available prices, timestamps, a history summary and a bounded excerpt of the resolution rules. A router can forward requests to a downstream model provider.
+
+The reply appears here automatically. Tideboard checks the final structured suggestion against the selected outcome and accepts only a watch suggestion or a hypothetical buy limit. It hides buy suggestions for stale snapshots, missing quotes or inactive markets. These checks cannot validate claims, estimates, fees, profitability or market ticks. No live news or forecast retrieval is supplied. Read the original rules and independently check current evidence.
+
+Leaving the analysis page discards the result. The provider may still process and bill the request. No code from the model is executed and no order is submitted.
 
 ## Install and verify
 
@@ -37,7 +60,7 @@ Android 8.0+ with a current Android System WebView. Download the APK and SHA256S
 
 ```sh
 sha256sum -c SHA256SUMS
-apksigner verify --verbose --print-certs Tideboard-0.1.0.apk
+apksigner verify --verbose --print-certs Tideboard-0.2.0.apk
 ```
 
 Release signing certificate SHA-256
@@ -46,11 +69,11 @@ Release signing certificate SHA-256
 854ff4238bfef392c3c784813b2db1695b096ba656de71f96ac7bb703a2006d9
 ```
 
-The first release has been compiled and signature-verified. The interface has been exercised in a mobile-size browser preview. Physical device integration, including Android sharing and external app handoff, remains unverified.
+This release has been compiled and tested with simulated provider responses and local OAuth callbacks. Physical Android hardware, real provider authorization and paid inference remain unverified. Android lint flags the older target API 34.
 
 ## Build and test
 
-Use JDK 17, Android SDK Platform 34, Build Tools 34.0.0 and Node.js 22+ for tests. Set ANDROID_HOME or configure local.properties. The wrapper pins Gradle 8.7 with a SHA-256 checksum. No API keys, npm packages or signing keys are needed to build a debug APK.
+Use JDK 17, Android SDK Platform 34, Build Tools 34.0.0 and Node.js 22+ for tests. On Linux or macOS, verify.sh fetches a checksum-pinned org.json test jar from Maven Central. Linux also runs the CLI bridge tests. Set ANDROID_HOME or configure local.properties. The wrapper pins Gradle 8.7 with a SHA-256 checksum. No API keys, npm packages or signing keys are needed to build a debug APK.
 
 ```sh
 git clone https://github.com/ondondon/tideboard.git
@@ -61,13 +84,14 @@ cd tideboard
 # app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
-For a manual smoke test, switch languages, open Weather, search a city, save an event, restart and verify the watchlist. Try both outcomes and all chart ranges. Compare with the official event page. Check the AI preview, reject a reply for another token, and verify that Android Back restores the detail page. No trade is needed.
+For a device smoke test, change languages, open Weather, save an event, restart and verify the watchlist. Try both outcomes, all chart ranges and the official event link. Check the AI preview, cancel sign-in, verify settings and remove a connection. Use dedicated test credentials if checking an actual provider. No trade is needed.
 
 ## Data and privacy
 
 - Local HTML, CSS and JavaScript in [assets](app/src/main/assets) run in Android WebView. The [native layer](app/src/main/java/io/github/ondondon/tideboard) serves packaged resources, checks API routes and handles external links. Only the Android internet permission is requested.
 - Public GET requests go directly to [Gamma](https://docs.polymarket.com/api-reference/events/list-events) for events and search, [Data API v2](https://docs.polymarket.com/api-reference/markets/get-a-tokens-price-history) for history, and CLOB for the book. Event images load from Polymarket's image host. Those services receive ordinary network metadata, including your IP, and the queries you request.
-- Only language and watchlist titles and slugs are saved in local storage. Clearing app storage removes them. Pasted replies stay in the page until you leave the AI view. Sharing is user-initiated and the receiving app controls subsequent processing.
+- Local storage holds language and watchlist titles and slugs. A separate encrypted profile holds the AI configuration and credential, protected with AES-GCM and Android Keystore. Credentials are handled in native code. The UI sees configuration metadata and analysis text.
+- The optional AI connection sends requests to the selected destination. It may retain data under its own policies. API keys do not go to Polymarket. Clearing application storage removes local settings and credentials.
 
 ## 繁體中文
 
@@ -75,8 +99,10 @@ Tideboard 係獨立開源 Android 睇盤 App。右上角可以切換繁體中文
 
 1. 喺「天氣」揀城市，或者搜尋市場。撳星號加入自選。
 2. 揀市場同結果，睇走勢、買賣盤同結算規則。
-3. 撳「交畀 AI 分析」預覽資料，再揀支援文字分享嘅 AI App。可以將回覆最後一行 JSON 貼返入嚟，核對觀望或假設買入限價建議。
-4. 如要交易，撳「前往 Polymarket 官網」，喺官方事件頁重新揀選結果、核對價錢同費用。App 唔會代你落單。
+3. 去「關於 → 連接 AI」揀 OpenRouter，用瀏覽器授權後返回。預設 openrouter/free 會揀可用嘅免費模型。轉用其他模型可能扣點。
+4. 亦可用自己嘅 OpenAI、Anthropic、Gemini、DeepSeek、Groq、Mistral 或其他相容 API 金鑰。Claude Code 同 Codex CLI 要另外[自架連接程式](bridge/README.md)。
+5. 撳「AI 分析」預覽資料，再撳「立即分析」。建議直接喺 App 顯示，唔使分享或貼返答案。AI 未必有最新消息，請自行核實。
+6. 如要交易，撳「前往 Polymarket 官網」，喺官方事件頁重新揀選結果、核對價錢同費用。App 唔會代你落單。
 
 ## License
 

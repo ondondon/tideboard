@@ -10,6 +10,21 @@ final class Routes {
         return url != null && url.matches("https://polymarket[.]com/event/[a-zA-Z0-9_-]{1,512}");
     }
 
+    // Account pages open outside the WebView. Never accept a redirect address from JavaScript.
+    static String account(String provider) {
+        if (provider == null) return null;
+        switch (provider) {
+            case "openrouter": return "https://openrouter.ai/keys";
+            case "openai": return "https://platform.openai.com/api-keys";
+            case "anthropic": return "https://platform.claude.com/keys/api-keys";
+            case "gemini": return "https://aistudio.google.com/apikey";
+            case "deepseek": return "https://platform.deepseek.com/api_keys";
+            case "groq": return "https://console.groq.com/keys";
+            case "mistral": return "https://console.mistral.ai/api-keys";
+            default: return null;
+        }
+    }
+
     static boolean publicApi(URI uri) {
         if (!"https".equals(uri.getScheme()) || uri.getRawFragment() != null
                 || uri.getRawAuthority() == null || uri.getRawPath() == null) return false;

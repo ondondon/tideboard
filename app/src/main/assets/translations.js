@@ -43,11 +43,6 @@ globalThis.translations = {
     "La aplicación no requiere cuenta, cartera ni claves de negociación y no registra estadísticas de uso. Los favoritos y el idioma se guardan solo en este dispositivo. Las búsquedas y consultas de mercado se envían a las API de Polymarket. Las imágenes proceden de su servicio de imágenes.",
     "Die App benötigt weder Wallet noch Konto oder Handelsschlüssel und erfasst keine Nutzungsstatistiken. Merkliste und Sprache bleiben auf diesem Gerät. Such- und Marktanfragen gehen an die APIs von Polymarket. Die Bilder stammen vom Bilderdienst von Polymarket."
   ],
-  "AI is optional. Preview a public snapshot before sharing it to an app of your choice. Review that app’s privacy terms and possible charges. AI can be wrong. A pasted idea can never submit an order.": [
-    "AI の利用は任意です。公開情報をプレビューしてから、選んだアプリに共有できます。共有先のプライバシーポリシーと料金をご確認ください。AI は誤ることがあります。提案を貼り付けても注文は送信されません。",
-    "El uso de IA es opcional. Puedes revisar los datos públicos antes de compartirlos con la aplicación que elijas. Consulta su política de privacidad y las posibles tarifas. La IA puede equivocarse. Pegar una sugerencia nunca envía una orden.",
-    "Die Nutzung von KI ist optional. Prüfe die öffentlichen Daten in der Vorschau, bevor du sie mit einer App deiner Wahl teilst. Beachte deren Datenschutzbestimmungen und mögliche Kosten. KI kann sich irren. Das Einfügen eines Vorschlags löst keine Order aus."
-  ],
   "Search results": ["検索結果", "Resultados", "Suchergebnisse"],
   "By 24h volume": ["24時間出来高順", "Por volumen en 24 h", "Nach 24-h-Volumen"],
   "Tap to retry": ["タップして再試行", "Toca para reintentar", "Zum Wiederholen tippen"],
@@ -97,20 +92,6 @@ globalThis.translations = {
   "Ask": ["売値", "Venta", "Brief"],
   "Spread": ["スプレッド", "Diferencial", "Spread"],
   "No quotes available": ["現在、気配値はありません", "Sin cotizaciones", "Keine Kurse verfügbar"],
-  "Review & share": ["確認して共有", "Revisar y compartir", "Prüfen und teilen"],
-  "Send public data to an AI app you choose. No wallet information. Check its privacy terms and fees.": [
-    "選んだ AI アプリに公開データを共有します。ウォレット情報は含まれません。共有先のプライバシーポリシーと料金をご確認ください。",
-    "Envía datos públicos a la aplicación de IA que elijas. No se incluyen datos de tu cartera. Revisa la política de privacidad y las tarifas de la aplicación.",
-    "Teile öffentliche Daten mit einer KI-App deiner Wahl. Wallet-Daten sind nicht enthalten. Prüfe die Datenschutzbestimmungen und Gebühren der App."
-  ],
-  "Choose AI app": ["AI アプリを選択", "Elegir aplicación de IA", "KI-App auswählen"],
-  "Check a suggestion": ["提案を確認", "Revisar una sugerencia", "Vorschlag prüfen"],
-  "Paste only the last JSON line of the reply. No orders will be submitted.": [
-    "回答の最後の JSON 行だけを貼り付けてください。注文は送信されません。",
-    "Pega solo la última línea JSON de la respuesta. No se enviará ninguna orden.",
-    "Füge nur die letzte JSON-Zeile der Antwort ein. Es wird keine Order gesendet."
-  ],
-  "Check": ["確認", "Comprobar", "Prüfen"],
   "AI may be wrong. Check the latest prices and rules yourself.": [
     "AI は誤ることがあります。最新の価格とルールはご自身でご確認ください。",
     "La IA puede equivocarse. Comprueba los precios y las reglas vigentes por tu cuenta.",
@@ -119,11 +100,6 @@ globalThis.translations = {
   "Watch only": ["様子見", "Solo observar", "Nur beobachten"],
   "Hypothetical buy limit": ["仮の買い指値", "Precio límite de compra hipotético", "Hypothetisches Kauflimit"],
   "Not submitted": ["未発注", "Orden no enviada", "Keine Order gesendet"],
-  "Invalid JSON or wrong outcome. Check the reply.": [
-    "JSON の形式が無効か、選択肢が一致しません。回答をご確認ください。",
-    "JSON no válido o resultado incorrecto. Comprueba la respuesta.",
-    "Ungültiges JSON oder falsches Ergebnis. Prüfe die Antwort."
-  ],
   "Market changed. Reopen the event.": [
     "市場が変更されました。イベントを開き直してください。",
     "El mercado ha cambiado. Vuelve a abrir el evento.",

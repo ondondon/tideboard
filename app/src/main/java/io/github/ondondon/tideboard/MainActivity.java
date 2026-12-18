@@ -14,6 +14,7 @@ import android.widget.Toast;
 
 public final class MainActivity extends Activity {
     private WebView web;
+    private AiController ai;
 
     @Override
     @SuppressLint("SetJavaScriptEnabled")
@@ -30,6 +31,7 @@ public final class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(false);
 
         web.setWebViewClient(new LocalContent(getAssets()));
+        ai = new AiController(this, web);
         web.addJavascriptInterface(new Links(), "Native");
         setContentView(web);
         web.loadUrl(LocalContent.HOME);
@@ -50,10 +52,42 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void analyze(String eventUrl, String text) {
-            if (!Routes.eventLink(eventUrl) || text == null || text.isEmpty()
-                    || text.length() > 12000 || !text.contains(eventUrl)) return;
-            shareText(text);
+        public void aiConfigure(String kind, String endpoint, String model, String locale) {
+            ai.configure(kind, endpoint, model, locale);
+        }
+
+        @JavascriptInterface
+        public void aiAccount(String provider) {
+            String url = Routes.account(provider);
+            if (url != null) {
+                launch(new Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                        .addCategory(Intent.CATEGORY_BROWSABLE));
+            }
+        }
+
+        @JavascriptInterface
+        public void aiCancelLogin() {
+            ai.cancelLogin();
+        }
+
+        @JavascriptInterface
+        public void aiRouterModel(String model) {
+            ai.changeRouterModel(model);
+        }
+
+        @JavascriptInterface
+        public String aiStatus() {
+            return ai.status();
+        }
+
+        @JavascriptInterface
+        public void aiClear() {
+            ai.clear();
+        }
+
+        @JavascriptInterface
+        public void aiRun(String id, String eventUrl, String prompt) {
+            ai.run(id, eventUrl, prompt);
         }
 
         private void shareText(String text) {
@@ -85,6 +119,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        ai.close();
         web.removeJavascriptInterface("Native");
         setContentView(new android.view.View(this));
         web.destroy();
