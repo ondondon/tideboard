@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Tideboard</string>
+    <string name="app_name" translatable="false">OddsBeam AI</string>
     <string name="no_handler">No compatible app installed.</string>
     <color name="navy">#09111F</color>
     <color name="indigo">#242970</color>

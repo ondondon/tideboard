@@ -6,6 +6,7 @@ const { homedir } = require('node:os');
 const { join } = require('node:path');
 const { run } = require('./cli.js');
 const { validate } = require('./validate.js');
+const { prepare } = require('./profiles.js');
 
 const LOOPBACK = '127.0.0.1';
 const MAX_BYTES = 80 * 1024;
@@ -122,6 +123,9 @@ if (require.main === module) {
     if (process.argv[2] === 'init') {
       accessToken(state, true);
       console.log('Generated a private access token in ~/.tideboard/token (0600).');
+    } else if (['prepare-agy', 'prepare-copilot'].includes(process.argv[2])) {
+      prepare(process.argv[2].slice('prepare-'.length), state);
+      console.log('Created a private CLI home. Complete the official CLI sign-in separately.');
     } else if (process.argv[2] === 'serve') {
       const server = createBridge(state);
       server.on('error', () => {
@@ -130,7 +134,7 @@ if (require.main === module) {
       });
       process.once('SIGINT', server.shutdown);
       process.once('SIGTERM', server.shutdown);
-      server.listen(8787, LOOPBACK, () => console.log('Tideboard listening on 127.0.0.1:8787'));
+      server.listen(8787, LOOPBACK, () => console.log('OddsBeam AI listening on 127.0.0.1:8787'));
     } else throw new Error('Invalid command');
   } catch {
     console.error('Check Node 22+, unprivileged Linux account, init/serve and private token permissions.');

@@ -20,7 +20,8 @@ final class AiProvider {
 
     AiProvider(String kind, String endpoint, String model) {
         if (kind == null || endpoint == null || model == null) throw new IllegalArgumentException();
-        boolean bridge = "codex".equals(kind) || "claude".equals(kind);
+        boolean bridge = "codex".equals(kind) || "claude".equals(kind)
+                || "agy".equals(kind) || "copilot".equals(kind);
         if (bridge ? !model.isEmpty() : !model.matches("[A-Za-z0-9][A-Za-z0-9_.:/-]{0,127}")) {
             throw new IllegalArgumentException();
         }
@@ -37,6 +38,8 @@ final class AiProvider {
             case "compatible":
             case "claude":
             case "codex":
+            case "agy":
+            case "copilot":
                 validateUrl(endpoint, bridge ? "/v1/analyze" : "/chat/completions");
                 this.endpoint = endpoint;
                 break;

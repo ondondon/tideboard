@@ -45,7 +45,7 @@ final class OpenRouterLogin {
                 current = null;
                 done.accept(value);
             });
-        }, "TideboardLogin").start();
+        }, "OddsBeamLogin").start();
     }
 
     void close() {

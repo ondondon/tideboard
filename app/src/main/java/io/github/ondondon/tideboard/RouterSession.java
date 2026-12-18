@@ -55,7 +55,7 @@ final class RouterSession implements AutoCloseable {
         // The random callback path binds responses to this request independently of PKCE.
         String callback = URLEncoder.encode("http://" + host + path, "UTF-8");
         return AUTH + "?callback_url=" + callback + "&code_challenge=" + challenge(verifier)
-                + "&code_challenge_method=S256&key_label=Tideboard";
+                + "&code_challenge_method=S256&key_label=OddsBeam%20AI";
     }
 
     private static String line(InputStream in, int limit, long end) throws IOException {
@@ -101,13 +101,13 @@ final class RouterSession implements AutoCloseable {
     private static void respond(Socket socket, boolean accepted, String locale) throws IOException {
         String message;
         switch (locale) {
-            case "zh-HK": message = "請返回 Tideboard 查看登入結果，並關閉呢一頁。"; break;
-            case "es": message = "Vuelve a Tideboard para comprobar el acceso y cierra esta página."; break;
-            case "ja": message = "Tideboard に戻ってログイン結果を確認し、このページを閉じてください。"; break;
-            case "de": message = "Kehre zu Tideboard zurück, prüfe die Anmeldung und schließe diese Seite."; break;
-            default: message = "Return to Tideboard to check sign-in and close this page.";
+            case "zh-HK": message = "請返回 OddsBeam AI 查看登入結果，並關閉呢一頁。"; break;
+            case "es": message = "Vuelve a OddsBeam AI para comprobar el acceso y cierra esta página."; break;
+            case "ja": message = "OddsBeam AI に戻ってログイン結果を確認し、このページを閉じてください。"; break;
+            case "de": message = "Kehre zu OddsBeam AI zurück, prüfe die Anmeldung und schließe diese Seite."; break;
+            default: message = "Return to OddsBeam AI to check sign-in and close this page.";
         }
-        byte[] data = (accepted ? "Tideboard\n\n" + message : "").getBytes(StandardCharsets.UTF_8);
+        byte[] data = (accepted ? "OddsBeam AI\n\n" + message : "").getBytes(StandardCharsets.UTF_8);
         String headers = "HTTP/1.1 " + (accepted ? "200 OK" : "404 Not Found")
                 + "\r\nContent-Type: text/plain; charset=utf-8\r\nCache-Control: no-store"
                 + "\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'"

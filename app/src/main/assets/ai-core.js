@@ -3,17 +3,20 @@
   'use strict';
   const providers = Object.freeze({
     openrouter: {name:'OpenRouter', fixed:'https://openrouter.ai/api/v1/chat/completions'},
+    agy: {name:'Google Antigravity CLI', suffix:'/v1/analyze'},
+    copilot: {name:'GitHub Copilot CLI', suffix:'/v1/analyze'},
     claude: {name:'Claude Code CLI', suffix:'/v1/analyze'},
     codex: {name:'Codex CLI', suffix:'/v1/analyze'},
     openai: {name:'OpenAI API', fixed:'https://api.openai.com/v1/responses'},
     anthropic: {name:'Anthropic API', fixed:'https://api.anthropic.com/v1/messages'},
+    hf: {name:'Hugging Face Inference', fixed:'https://router.huggingface.co/v1/chat/completions', preset:true},
     gemini: {name:'Google Gemini API', fixed:'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', preset:true},
     deepseek: {name:'DeepSeek API', fixed:'https://api.deepseek.com/chat/completions', preset:true},
     groq: {name:'Groq API', fixed:'https://api.groq.com/openai/v1/chat/completions', preset:true},
     mistral: {name:'Mistral API', fixed:'https://api.mistral.ai/openai/v1/chat/completions', preset:true},
     compatible: {suffix:'/chat/completions'}
   });
-  const cli = kind => kind === 'claude' || kind === 'codex';
+  const cli = kind => ['claude','codex','agy','copilot'].includes(kind);
   const has = kind => Object.prototype.hasOwnProperty.call(providers,kind);
 
   function restore(config) {

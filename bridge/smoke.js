@@ -20,6 +20,7 @@ function isolate() {
     '--ro-bind', claude, '/bin/claude', '--ro-bind', codex, '/bin/codex',
     '--ro-bind-try', join(codex, '..', 'codex-code-mode-host'), '/bin/codex-code-mode-host',
     '--ro-bind', join(__dirname, 'cli.js'), '/test/cli.js',
+    '--ro-bind', join(__dirname, 'profiles.js'), '/test/profiles.js',
     '--ro-bind', __filename, '/test/smoke.js',
     '--', '/bin/node', '/test/smoke.js'
   ];

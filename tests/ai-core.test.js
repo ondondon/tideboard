@@ -5,7 +5,7 @@ require('../app/src/main/assets/analyst.js');
 const ai = require('../app/src/main/assets/ai-core.js');
 
 test('API presets resolve only to their own endpoints and restore from Android metadata', () => {
-  const hosts = {openrouter:'openrouter.ai',openai:'api.openai.com',anthropic:'api.anthropic.com',
+  const hosts = {hf:'router.huggingface.co',openrouter:'openrouter.ai',openai:'api.openai.com',anthropic:'api.anthropic.com',
     gemini:'generativelanguage.googleapis.com',deepseek:'api.deepseek.com',groq:'api.groq.com',mistral:'api.mistral.ai'};
   for (const [kind,host] of Object.entries(hosts)) {
     const profile = ai.settings(kind,'https://example.org','vendor/name:free');
@@ -51,4 +51,15 @@ test('buy limits are hidden if the market is stale, inactive, unquoted or mismat
   for(const change of [{token:'2'},{price:null},{hasAsk:false},{acceptingOrders:false},{asOf:1001}]) {
     assert.equal(ai.canShow(idea,{...fresh,...change},1000),false);
   }
+});
+
+test('CLI profiles restore with no model or cloud credentials in the web UI', () => {
+  for (const kind of ['claude','codex','agy','copilot']) {
+    const saved = ai.settings(kind,'https://host.example','ignored');
+    assert.ok(ai.cli(kind));
+    assert.deepEqual(saved,{kind,endpoint:'https://host.example/v1/analyze',model:''});
+    assert.deepEqual(ai.restore(saved),saved);
+    assert.throws(()=>ai.settings(kind,'https://host.example/chat/completions',''));
+  }
+  assert.equal(ai.cli('hf'),false);
 });

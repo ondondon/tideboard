@@ -66,7 +66,11 @@ public final class AiProviderTest {
         reject(() -> new AiProvider("compatible", COMPATIBLE, ""));
         reject(() -> new AiProvider("compatible", BRIDGE, "test"));
         reject(() -> new AiProvider("compatible", COMPATIBLE, "bad\nname"));
-        reject(() -> new AiProvider("claude", BRIDGE, "unexpected-model"));
+        for (String engine : new String[]{"claude","codex","agy","copilot"}) {
+            reject(() -> new AiProvider(engine, BRIDGE, "unexpected-model"));
+            reject(() -> new AiProvider(engine, COMPATIBLE, ""));
+            reject(() -> new AiProvider(engine, "http://localhost/v1/analyze", ""));
+        }
         for (String url : new String[]{"http://host/v1/analyze", "https://user@host/v1/analyze",
                 "https://host:0/v1/analyze", "https://host:65536/v1/analyze",
                 "https://host/a/../v1/analyze", "https://host//v1/analyze", "https://host/%2f/v1/analyze",
@@ -76,8 +80,8 @@ public final class AiProviderTest {
     }
 
     private static void protocol() throws Exception {
-        for (String kind : new String[]{"claude", "codex", "compatible", "openai", "anthropic", "openrouter"}) {
-            boolean cli = kind.equals("claude") || kind.equals("codex");
+        for (String kind : new String[]{"claude", "codex", "agy", "copilot", "compatible", "openai", "anthropic", "openrouter"}) {
+            boolean cli = java.util.Set.of("claude", "codex", "agy", "copilot").contains(kind);
             String endpoint = cli ? BRIDGE : kind.equals("compatible") ? COMPATIBLE : "";
             String model = cli ? "" : "vendor/model:version";
             AiProvider provider = new AiProvider(kind, endpoint, model);

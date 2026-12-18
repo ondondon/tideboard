@@ -21,8 +21,10 @@ function fields(kind, savedConfig) {
   const address=isCli?'https://host.example/v1/analyze':'https://host.example/v1/chat/completions';
   const router=kind==='openrouter';
   const choices=['openrouter/free','openrouter/auto','anthropic/claude-sonnet-5.5','openai/gpt-6.2-sol','google/gemini-4-neon','deepseek/deepseek-v4.1-flash-1214'];
-  const hint=router?'loginHint':isCli?'cliHint':fixed?'apiHint':'customHint';
-  return `<p class="dim">${aiText(hint)}</p>
+  const hint=router?'loginHint':isCli?'cliHint':kind==='hf'?'hfHint':fixed?'apiHint':'customHint';
+  const help={agy:'agyHint',copilot:'copilotHint',codex:'codexHint',claude:'claudeHint'}[kind];
+  return `${help?`<p class="providerHelp">${aiText(help)}</p>`:''}<p class="dim">${aiText(hint)}</p>
+    ${isCli?`<button class="row account" data-ai="guide">${icon('external')}${aiText('bridgeGuide')}</button>`:''}
     ${fixed?`<div class="endpoint">${fixed}</div>`:
       `<label>${aiText('endpoint')}<input id="address" type="url" dir="ltr" maxlength="512" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="${address}" value="${esc(old?.endpoint)}"></label>`}
     ${fixed && (!router || old)?`<button class="row account" data-ai="account">${icon('external')}${aiText('account')}</button>`:''}
@@ -34,6 +36,16 @@ function actionLabel(kind,cfg) {
   return aiText(kind!=='openrouter'?'continue':cfg?.kind==='openrouter'?'saveModel':'signin');
 }
 
+function serviceOptions(kind) {
+  const groups={browserLogin:[],personalCLI:[],accessKey:[]};
+  for(const k of Object.keys(TideAI.providers)) {
+    const group=k==='openrouter'?'browserLogin':TideAI.cli(k)?'personalCLI':'accessKey';
+    groups[group].push(`<option value="${k}" ${kind===k?'selected':''}>${providerName(k)}</option>`);
+  }
+  return Object.entries(groups).map(([k,options])=>
+    `<optgroup label="${aiText(k)}">${options.join('')}</optgroup>`).join('');
+}
+
 function aiSettings(expand=false) {
   const cfg=aiStatus();
   const kind=cfg?.kind || 'openrouter';
@@ -42,8 +54,7 @@ function aiSettings(expand=false) {
       <div class="grow"><b>${providerName(kind)}</b> <span class="meta">${esc(cfg.model)}</span>
       <div class="endpoint" dir="ltr">${esc(cfg.endpoint)}</div></div></div>`:''}
     <details ${expand||!cfg?'open':''}><summary>${aiText(cfg?'settings':'setup')}</summary><div class="settingsBody">
-      <label>${aiText('service')}<select id="service">${Object.keys(TideAI.providers).map(k=>
-        `<option value="${k}" ${kind===k?'selected':''}>${providerName(k)}</option>`).join('')}</select></label>
+      <label>${aiText('service')}<select id="service">${serviceOptions(kind)}</select></label>
       <div id="fields">${fields(kind,cfg)}</div>
       ${cfg?`<small>${aiText('replace')}</small>`:''}
       <button class="ai center" data-ai="setup"><span>${actionLabel(kind,cfg)}</span>${icon('arrow')}</button>
@@ -244,6 +255,7 @@ document.addEventListener('click',e=>{
   if(button?.dataset.ai==='cancelLogin') { window.Native.aiCancelLogin(); return; }
   if(!button || inflight || configPending) return;
   switch(button.dataset.ai) {
+    case 'guide': window.Native?.aiAccount?.('bridgeGuide'); break;
     case 'account': window.Native?.aiAccount?.($('#service').value); break;
     case 'model': $('#model').value=button.dataset.model; break;
     case 'setup': configure(); break;

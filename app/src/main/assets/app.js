@@ -144,7 +144,8 @@ function filters() {
     ${category==='weather'?`<div class="filters cities">${[['Hong Kong','香港'],['Tokyo','東京'],['London','倫敦'],['Seoul','首爾'],['New York','紐約']].map(([city,tc])=>`<button data-act="city" data-id="${city}" class="${query===city?'selected':''}"><span>${t(city,tc)}</span></button>`).join('')}</div>`:''}`;
 }
 function about() {
-  return `<div class="about"><h1>Tideboard <small>v0.2.0</small></h1>
+  return `<div class="about"><h1>OddsBeam AI <small>v0.3.0</small></h1>
+    <div class="subtitle">${t('AI-Powered Prediction Market Tools','AI 預測市場分析助手')}</div>
     ${aiSettings()}
     <div class="panel"><h2>${t('Independent market viewer','獨立開源睇盤工具')}</h2>
     <p>${t('Unaffiliated with Polymarket. Public quotes in US cents and volume in USD. Times use your device clock. Refresh for a new snapshot. Prices may be delayed and do not guarantee execution.','非 Polymarket 官方產品。報價用美仙，成交及流動性用美元，時間跟手機時區。按重新整理取得新快照。報價可能延遲，唔保證成交。')}</p>
@@ -156,7 +157,7 @@ function about() {
 }
 function shell() {
   invalidate();
-  $('#page').innerHTML=`<header><div class="brand">${icon('wave')}Tideboard</div>
+  $('#page').innerHTML=`<header><div class="brand">${icon('wave')}OddsBeam AI</div>
     ${languageMenu()}</header>
     <main>${tab==='explore'?filters():''}${tab==='info'?about():'<div id="results"></div>'}</main>${navigation()}`;
   document.querySelectorAll('.filters .selected').forEach(el=>{

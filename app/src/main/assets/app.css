@@ -160,3 +160,9 @@ html::-webkit-scrollbar{display:none}
 button.account{font-size:14px;color:var(--blue);text-align:left}
 button.account svg{width:16px}
 .connection .row .endpoint{font-size:12px}
+
+.brand{white-space:nowrap;font-size:clamp(18px,5.9vw,23px)}
+.about h1{margin-bottom:4px}
+.about .subtitle{color:var(--mint);font-size:15px;font-weight:550;margin-bottom:18px}
+
+.settingsBody .providerHelp{font-size:14px;line-height:1.5;color:#c7e8e5;padding:11px 12px;border-radius:10px;background:#143337}

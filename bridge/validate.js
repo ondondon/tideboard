@@ -53,7 +53,7 @@ function snapshot(data) {
 function validate(request) {
   fields(request, ['engine', 'prompt']);
   const { engine, prompt } = request;
-  check(['claude', 'codex'].includes(engine));
+  check(['claude', 'codex', 'agy', 'copilot'].includes(engine));
   check(typeof prompt === 'string' && prompt.length <= 12000);
   const lines = prompt.split('\n');
   const match = /^https:\/\/polymarket\.com\/event\/([a-zA-Z0-9_-]{1,512})$/.exec(lines.at(-3));

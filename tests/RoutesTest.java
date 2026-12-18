@@ -52,7 +52,7 @@ public final class RoutesTest {
         api(false, "//gamma-api.polymarket.com/events");
         api(false, "https://clob.polymarket.com/order");
         api(false, "https://data-api.polymarket.com/book");
-        for (String name : new String[]{"openrouter","openai","anthropic","gemini","deepseek","groq","mistral"}) {
+        for (String name : new String[]{"openrouter","openai","anthropic","bridgeGuide","hf","gemini","deepseek","groq","mistral"}) {
             URI account = URI.create(Routes.account(name));
             check(account.getScheme().equals("https") && account.getHost() != null
                     && account.getQuery() == null && account.getUserInfo() == null, true, name);

@@ -99,7 +99,7 @@ public final class RouterSessionTest {
             check(request(local, "POST", valid, host).startsWith("HTTP/1.1 404"));
             check(!received.isDone() && Fake.calls == 0);
             String response = request(local, "GET", valid, host);
-            check(response.startsWith("HTTP/1.1 200") && response.contains("Tideboard"));
+            check(response.startsWith("HTTP/1.1 200") && response.contains("OddsBeam AI"));
             check(response.contains("Cache-Control: no-store") && response.contains("Referrer-Policy: no-referrer"));
             check(!response.contains("fixture") && !response.contains(path));
             String code = received.get(LOCAL_TIMEOUT_MS, TimeUnit.MILLISECONDS);

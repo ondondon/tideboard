@@ -1,5 +1,6 @@
 // English source text maps to [Japanese, Spanish, German].
 globalThis.translations = {
+  "AI-Powered Prediction Market Tools": ["AI 予測市場分析ツール", "Herramientas de IA para mercados de predicción", "KI-Tools für Prognosemärkte"],
   "Storage unavailable": ["設定を保存できません", "No se pudo guardar", "Speichern fehlgeschlagen"],
   "Yes": ["はい", "Sí", "Ja"],
   "No": ["いいえ", "No", "Nein"],

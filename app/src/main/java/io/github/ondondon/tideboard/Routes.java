@@ -14,9 +14,11 @@ final class Routes {
     static String account(String provider) {
         if (provider == null) return null;
         switch (provider) {
+            case "bridgeGuide": return "https://github.com/ondondon/tideboard/blob/v0.3.0/bridge/README.md";
             case "openrouter": return "https://openrouter.ai/keys";
             case "openai": return "https://platform.openai.com/api-keys";
             case "anthropic": return "https://platform.claude.com/keys/api-keys";
+            case "hf": return "https://huggingface.co/settings/tokens";
             case "gemini": return "https://aistudio.google.com/apikey";
             case "deepseek": return "https://platform.deepseek.com/api_keys";
             case "groq": return "https://console.groq.com/keys";
