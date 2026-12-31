@@ -3,7 +3,7 @@
 // Native code validates the upstream URL, serves only JSON, and does not forward credentials.
 window.tideGet = async url => {
   const res = await fetch('/api?url=' + encodeURIComponent(url), { cache: 'no-store' });
-  if (!res.ok) throw Error('HTTP ' + res.status);
+  if (!res.ok) throw Object.assign(new Error('HTTP ' + res.status), { status: res.status });
   return res.json();
 };
 const $ = selector => document.querySelector(selector);
@@ -56,8 +56,8 @@ const saved = new Map();
 for (const v of read('saved', [])) {
   if (v && /^[\w-]{1,512}$/.test(v.slug) && typeof v.title === 'string') saved.set(v.slug,v.title);
 }
-let tab='explore', category='all', query='', feed=[], offset=0, more=false, updated=0;
-let view=0, pending=false, failed=false, scroll=0, detail=null, ai=false;
+let tab='explore', category='all', query='', feed=[], offset=0, pageSize=10, more=false, updated=0;
+let view=0, pending=false, failure='', scroll=0, detail=null, ai=false;
 let marketIndex=0, side=0, interval='1d', points=null, book=null, bookAsOf=null;
 let chartCleanup, historyKey=0, toastTimer;
 const currentMarket = () => detail.markets[marketIndex];
@@ -144,7 +144,7 @@ function filters() {
     ${category==='weather'?`<div class="filters cities">${[['Hong Kong','香港'],['Tokyo','東京'],['London','倫敦'],['Seoul','首爾'],['New York','紐約']].map(([city,tc])=>`<button data-act="city" data-id="${city}" class="${query===city?'selected':''}"><span>${t(city,tc)}</span></button>`).join('')}</div>`:''}`;
 }
 function about() {
-  return `<div class="about"><h1>OddsBeam AI <small>v0.6.1</small></h1>
+  return `<div class="about"><h1>OddsBeam AI <small>v0.6.2</small></h1>
     <div class="subtitle">${t('AI-Powered Prediction Market Tools','AI 預測市場分析助手')}</div>
     ${aiSettings()}
     <div class="panel"><h2>${t('Independent market viewer','獨立開源睇盤工具')}</h2>
@@ -175,10 +175,13 @@ function results() {
     return `<article class="card"><button class="cardMain" data-act="detail" data-slug="${esc(slug)}"><h3 class="title">${esc(title)}</h3><small>${pending?t('Loading…','載入中…'):t('Tap to retry','按此重試')}</small></button>${star({slug,title})}</article>`;
   }).join('');
   const empty=tab==='star'?t('Tap a star to keep an event here.','按星號將事件加到自選。'):t('No events found. Try another topic or search in English.','搵唔到事件。試下其他分類或用英文搜尋。');
-  $('#results').innerHTML=`<div class="section between"><h2>${heading}</h2><span class="stamp">${!failed&&updated?t('Fetched ','讀取於 ')+stamp(updated):''}</span>${button('refresh','refresh',t('Refresh','更新'),'reload')}</div>
-    ${failed?`<div class="notice">${t('Refresh incomplete. Any previous prices may be stale.','未能完整更新，之前嘅報價可能已過時。')}${retry()}</div>`:''}
+  const warning=failure==='size'
+    ?t('Event too large. Try a narrower search. Previous prices may be stale.','事件資料太大，請試下縮窄搜尋範圍。之前嘅報價可能已過時。')
+    :t('Refresh incomplete. Any previous prices may be stale.','未能完整更新，之前嘅報價可能已過時。');
+  $('#results').innerHTML=`<div class="section between"><h2>${heading}</h2><span class="stamp">${!failure&&updated?t('Fetched ','讀取於 ')+stamp(updated):''}</span>${button('refresh','refresh',t('Refresh','更新'),'reload')}</div>
+    ${failure?`<div class="notice">${warning}${retry()}</div>`:''}
     <div class="grid">${cards}</div>
-    ${!cards&&!failed&&!pending?`<div class="empty">${icon(tab==='star'?'star':'search')}${empty}</div>`:''}
+    ${!cards&&!failure&&!pending?`<div class="empty">${icon(tab==='star'?'star':'search')}${empty}</div>`:''}
     ${pending?busy():tab==='explore'&&more?`<button class="secondary more" data-act="more">${t('Load more','載入更多')}</button>`:''}`;
 }
 function cache(event) {
@@ -186,7 +189,7 @@ function cache(event) {
 }
 async function load(append=false,reset=false) {
   if(reset){ feed=[]; offset=0; more=false; updated=0; }
-  pending=true; failed=false;
+  pending=true; failure='';
   const key=++view;
   results();
   try {
@@ -197,24 +200,40 @@ async function load(append=false,reset=false) {
           try {
             const data=await TideData.event(queue.shift());
             if(key===view) cache(data);
-          } catch { if(key===view) failed=true; }
+          } catch { if(key===view) failure='refresh'; }
         }
       };
       await Promise.all([worker(),worker()]);
     } else {
-      const page=await TideData.list({category,query,offset:append?offset:0,limit:10});
+      const start=append?offset:0;
+      let limit=append?pageSize:(category==='sports'?4:10);
+      let page;
+      for (;;) {
+        try {
+          page=await TideData.list({category,query,offset:start,limit});
+          break;
+        } catch (error) {
+          if(key!==view) return;
+          if(error?.status!==413 || limit===1) throw error;
+          // Gamma search uses page numbers. A divisor keeps the same first row.
+          limit=limit%2===0?limit/2:1;
+        }
+      }
       if(key!==view) return;
       page.events.forEach(cache);
       feed=[...new Set([...(append?feed:[]),...page.events.map(e=>e.slug)])];
-      offset=(append?offset:0)+10;
+      // Count raw slots, including any closed or duplicate events filtered out.
+      pageSize=limit;
+      offset=start+limit;
       more=page.more;
     }
     if(key===view && !append) updated=Date.now();
-  } catch { if(key===view) failed=true; }
-  finally { if(key===view){ pending=false; results(); } }
+  } catch (error) {
+    if(key===view) failure=error?.status===413?'size':'refresh';
+  } finally { if(key===view){ pending=false; results(); } }
 }
 function home(reset=true) {
-  updated=0; failed=false;
+  updated=0; failure='';
   detail=null; ai=false;
   shell(); window.scrollTo(0,0);
   if(tab!=='info') load(false,reset && tab==='explore');

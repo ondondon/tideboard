@@ -132,7 +132,7 @@ final class ReaderPolicy {
                 http.setAllowUserInteraction(false);
                 http.setConnectTimeout(6000);
                 http.setReadTimeout(7000);
-                http.setRequestProperty("User-Agent", "OddsBeamAI/0.6.1 (https://github.com/ondondon/tideboard)");
+                http.setRequestProperty("User-Agent", "OddsBeamAI/0.6.2 (https://github.com/ondondon/tideboard)");
                 boolean json = weather(uri) || event(uri);
                 http.setRequestProperty("Accept", json ? "application/json" : "text/html,application/xhtml+xml");
                 http.setRequestProperty("Cookie", "");

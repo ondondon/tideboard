@@ -60,6 +60,11 @@ globalThis.translations = {
     "No se actualizaron todos los datos. Los precios anteriores podrían estar desfasados.",
     "Die Aktualisierung ist unvollständig. Frühere Kurse können veraltet sein."
   ],
+  "Event too large. Try a narrower search. Previous prices may be stale.": [
+    "イベントのデータが大きすぎます。検索条件を絞ってください。以前の価格は古い可能性があります。",
+    "El evento es demasiado grande. Prueba una búsqueda más específica. Los precios anteriores pueden estar desactualizados.",
+    "Die Ereignisdaten sind zu groß. Grenze die Suche ein. Bisherige Kurse können veraltet sein."
+  ],
   "Load more": ["もっと見る", "Cargar más", "Mehr laden"],
   "Language": ["言語", "Idioma", "Sprache"],
   "Back": ["戻る", "Volver", "Zurück"],
